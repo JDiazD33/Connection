@@ -1,0 +1,12 @@
+# macOS
+.DS_Store
+._*
+
+# Build artifacts
+.build/
+dist/
+*.zip
+
+# Personal profiles (not published)
+InglesEnVivo/perfil-joaquin-diaz.md
+InglesEnVivo/respaldos/perfil-*.md
