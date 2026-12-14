@@ -1,4 +1,37 @@
-# Informe de avance de Inglés en Vivo
+# Informe de avance de Connection
+
+## Versión 0.9.0 · 14 de diciembre de 2026
+
+### Perfil y memoria
+
+Connection preparó el perfil guardado de 15.108 caracteres en unos 80 ms al cargarlo. Encontró 34 apuntes y 19 respuestas directas. Esta comprobación se hizo localmente sin enviar el archivo personal a los servicios.
+
+El botón **Copiar instrucciones para ChatGPT** incluye los apuntes de la entrevista. El formato nuevo guarda la pregunta en un encabezado de tercer nivel, su traducción en la línea `ES` y su respuesta en `EN`. Las respuestas antiguas en inglés siguen disponibles. Al recibir una pregunta distinta se extraen como máximo 3.200 caracteres del perfil, con prioridad para el contexto de la entrevista y los temas pertinentes. La app muestra el origen y los tiempos bajo la respuesta.
+
+### Medición con Nova-3 y Gemini
+
+Se reprodujeron tres preguntas con voz sintética de macOS y un perfil ficticio de 14.317 caracteres. Se usaron los servicios reales, con una toma por pregunta y ajuste de espera de 4 segundos. Los valores corresponden al intervalo desde el final del audio sintético. El tiempo de Nova transcurre dentro de la espera.
+
+| Pregunta | Antes, primeras palabras | Nova con modo rápido | Primeras palabras con modo rápido | Respuesta completa | Caracteres de perfil enviados a Gemini |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Aficiones, respuesta guardada | 4,01 s | 0,59 s | 0,76 s | 0,76 s | 0 |
+| Familia y estudios | 5,04 s | 0,59 s | 2,33 s | 2,37 s | 644 |
+| Beca, desacuerdo técnico, plazo y aplicación al volver | 5,04 s | 0,63 s | 2,57 s | 2,95 s | 944 |
+
+La prueba larga produjo 48 palabras en inglés. Incluyó comparar prototipos, elegir una solución a tiempo y transferir el aprendizaje a las bibliotecas locales. El tratamiento del plazo podría ser más concreto. Al personalizar el perfil conviene incluir una decisión real sobre tiempos, prioridades y resultados.
+
+La velocidad depende de la red, la disponibilidad de los modelos y el modo de hablar. La medición usa la entrada de Nova, el detector de pausas y las respuestas. No incluye una reunión de Zoom, captura de pantalla ni latencia de renderizado. El ajuste rápido espera la transcripción definitiva y conserva el margen prolongado para finales ambiguos. Está disponible en Configuración → Audio.
+
+## Versión 0.8.0 · 14 de diciembre de 2026
+
+La aplicación ahora se llama **Connection**. El paquete se genera en [dist/Connection.app](dist/Connection.app). Se mantuvieron el identificador de macOS y la referencia del Llavero para conservar la configuración existente.
+
+- **Escucha.** Se usa la pausa mínima configurada y se añade tiempo según la frase en inglés. Las transcripciones que se solapan se unen antes de pedir la respuesta. Una aclaración breve de fecha o lugar puede corregir el turno recién cerrado.
+- **Generación.** La solicitud se inicia al cerrar la pregunta. El respaldo entra si la primera solicitud tarda más de 0,8 segundos en empezar a responder o devuelve un error recuperable.
+- **Lectura.** En Configuración → Pregunta, la franja y la ventana principal tienen controles independientes. El modo temporal oculta el original y la traducción con una animación, 10 segundos después de las primeras palabras de cada respuesta por defecto.
+- **Verificación local.** Pasaron las 13 pruebas de `swift test`. En una simulación con transcripción y servidor locales, la pregunta de la película mantuvo el país y el año con dos pausas cercanas a tres segundos. También se comprobó el respaldo ante un error 503, el pin, la franja y el desplazamiento de la respuesta en las dos vistas. Queda pendiente una prueba de conversación real con Zoom.
+
+## Historial de versiones anteriores
 
 **Fecha:** 22 de noviembre de 2026  
 **Versión:** 0.7.0 (las secciones siguientes resumen los cambios sobre la 0.1.0)  
@@ -148,5 +181,5 @@ Los **9.7 segundos** corresponden a una prueba de texto. La latencia desde la ú
 | [SpeechFollower.swift](Sources/InglesEnVivo/SpeechFollower.swift) | Modo «Seguir mi voz». |
 | [Benchmark.swift](Sources/InglesEnVivo/Benchmark.swift) | Medición de latencia desde la terminal. |
 | [perfil-plantilla.md](perfil-plantilla.md) | Plantilla del perfil para importar. |
-| [build-app.sh](build-app.sh) | Compilación y firma local de `dist/InglesEnVivo.app`. |
+| [build-app.sh](build-app.sh) | Compilación y firma local de `dist/Connection.app`. |
 | [README.md](README.md) | Instrucciones de uso, compilación y prueba en Zoom. |

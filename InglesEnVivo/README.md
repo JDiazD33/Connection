@@ -1,12 +1,12 @@
-# Inglés en Vivo
+# Connection
 
-Asistente de macOS para una reunión en inglés. Seleccionas Zoom, pulsas **Iniciar escucha** al comienzo de la llamada y, en adelante, la app intenta responder automáticamente a cada pregunta. La ventana muestra la pregunta original, la traducción al español y una respuesta en primera persona: de unas 60 a 90 palabras en las preguntas de entrevista (hasta 110 en las amplias, como «Tell us about yourself») y de una o dos frases en saludos y charla breve.
+Connection escucha las preguntas en inglés de una reunión de macOS y muestra una respuesta en primera persona y la traducción de la pregunta. Usa la memoria del perfil para las respuestas preparadas. Para las demás, pide una o dos frases en la charla breve, unas 35 a 60 palabras en una entrevista y hasta 85 para preguntas de varias partes.
 
 ## Primer uso
 
-1. Abre `dist/InglesEnVivo.app`. **Probar ejemplo** muestra el flujo de lectura con una respuesta de muestra si aún falta una clave.
+1. Abre `dist/Connection.app`. **Probar ejemplo** muestra el flujo de lectura con una respuesta de muestra si aún falta una clave.
 2. En **Configuración**, pulsa **Abrir Google AI Studio**. Crea una clave y pégala directamente en el campo de la app. La clave se guarda en el Llavero del Mac.
-3. En **Configuración → Perfil** escribe o importa tu perfil. **Copiar instrucciones para ChatGPT** copia un pedido con estructura fija: pégalo en ChatGPT, guarda su respuesta como `.md` y cárgala con **Importar .md…**. También puedes completar [perfil-plantilla.md](perfil-plantilla.md) a mano. Incluye respuestas preparadas a las preguntas que esperas: si te hacen una parecida, la app la usa casi palabra por palabra. Si te preguntarán por tu trabajo o tu ciudad, describe en el perfil qué haces y dónde, con datos concretos: la respuesta solo usa lo que esté ahí. Vuelve a pulsar **Probar ejemplo** para probar la generación con ese perfil.
+3. En **Configuración → Perfil**, escribe los apuntes de la ocasión, por ejemplo «Beca de ingeniería en Hungría» o «Entrevista de desarrollo de software en Chile». Pulsa **Copiar instrucciones para ChatGPT**. Pega el texto en ChatGPT, revisa los datos, guarda la respuesta como `perfil.md` y usa **Importar .md…**. También puedes completar [perfil-plantilla.md](perfil-plantilla.md) a mano.
 4. Abre Zoom, selecciónalo en **Audio de** y pulsa **Iniciar escucha**. Concede el permiso de grabación de pantalla y audio del sistema de macOS. Si el sistema pide reabrir la app, hazlo desde la misma ubicación.
 5. Con **Bajo la cámara** activo (botón de la cámara en la barra de la ventana), la traducción y la respuesta aparecen en una franja negra arriba, en el centro de la pantalla, justo debajo de la cámara. Así lees mirando a la cámara.
    - **Mover:** arrastra la franja. Si la sueltas cerca del borde superior vuelve a colgar de la cámara; flotante, el botón ⤒ la devuelve.
@@ -14,7 +14,33 @@ Asistente de macOS para una reunión en inglés. Seleccionas Zoom, pulsas **Inic
    - **Seguir mi voz:** el botón del micrófono en la franja muestra una frase a la vez y avanza mientras la lees en voz alta (reconocimiento de Apple dentro del Mac; tu voz no va a Google). Un clic en la frase pasa a la siguiente. Vuelve a pulsarlo para ver la respuesta completa.
 6. El botón del pin mantiene la ventana principal encima. **Regenerar** reformula la respuesta visible y **Detener escucha** termina la captura.
 
-Desde la versión 0.2.0, el script firma la app con tu certificado Apple Development. La primera vez macOS volverá a pedir el permiso de grabación de pantalla y audio y el acceso al Llavero (elige **Permitir siempre**). Después, recompilar ya no los vuelve a pedir.
+## Qué muestran los controles
+
+- **Franja** (cámara) muestra u oculta el texto bajo la cámara. En reposo puedes desactivarla y volver a activarla para ver una muestra local. La cámara no se enciende.
+- **Fijar** (pin) mantiene la ventana principal sobre las demás ventanas. Cuando dice **Fijada**, pulsa otra vez para soltarla. La franja se controla por separado.
+- **Configuración** (engranaje) permite ajustar la escucha y la lectura, las claves y el perfil antes de la llamada.
+
+En **Configuración → Pregunta** elige **Siempre**, **Por tiempo** u **Oculta** de manera independiente para la ventana principal y para la franja bajo la cámara. El ajuste afecta tanto al original en inglés como a la traducción. Al ocultarlos, la respuesta sube suavemente. Se respeta «Reducir movimiento» de macOS.
+
+En **Por tiempo**, la cuenta comienza al aparecer las primeras palabras de la respuesta. Dura 10 segundos de forma predeterminada, ajustable de 5 a 60 en pasos de 5. Cada respuesta nueva reinicia el tiempo. Puedes regenerar la respuesta aunque la pregunta ya se haya ocultado.
+
+La app mantiene el identificador de la versión anterior para conservar las preferencias y las referencias del Llavero. Si tienes abierta esa versión, ciérrala antes de abrir `dist/Connection.app`.
+
+## Memoria y apuntes de entrevista
+
+Connection prepara un índice al abrir la aplicación y cuando cambias el Markdown, los apuntes o el vocabulario. La pestaña **Perfil** indica cuántas respuestas están disponibles y cuántos apuntes leyó. Los apuntes de entrevista se guardan en este Mac y tienen prioridad. Si ya no coinciden con el archivo, actualízalo con el nuevo contexto para reactivar las respuestas directas.
+
+Para una respuesta instantánea una vez confirmada la pregunta, usa este formato dentro de `## Respuestas preparadas`. El siguiente ejemplo es ficticio.
+
+```markdown
+### What do you do in your free time?
+ES: ¿Qué haces en tu tiempo libre?
+EN: I play volleyball on Saturdays and read short stories in English.
+```
+
+- Si coinciden las palabras de la pregunta, se muestra el inglés desde el Mac. Se admiten diferencias de puntuación y fórmulas de cortesía. En un archivo antiguo sin la línea `ES`, Connection pide a Gemini que traduzca solo la pregunta si debe verse. La respuesta permanece disponible durante la traducción.
+- Si cambian los detalles o hay varias respuestas contradictorias, Connection elige datos relacionados de todo el archivo y consulta a Gemini. En las llamadas normales envía hasta 3.200 caracteres de perfil por pregunta, además del contexto reciente y las instrucciones. **Regenerar** también usa Gemini.
+- Nova-3 es el transcriptor principal. Recibe el audio y un vocabulario de nombres y términos relevantes. Gemini Live toma el relevo para transcribir si Nova no está disponible. La generación de respuestas nuevas requiere Gemini.
 
 ## APIs
 
@@ -24,14 +50,14 @@ En **Configuración → APIs** está cada servicio, su papel y si su clave está
 | --- | --- | --- |
 | Deepgram Nova-3 | Transcripción principal: escribe lo que dicen los entrevistadores y distingue quién habla | Deepgram |
 | Google Gemini Transcribe Live | Respaldo de la transcripción: entra sola si Deepgram falla o no hay clave de Deepgram | Google |
-| Google Gemini 3.5 Flash-Lite y 3.1 Flash-Lite | Respuestas: cada pregunta va a los dos y se muestra la primera | Google |
+| Google Gemini 3.5 Flash-Lite y 3.1 Flash-Lite | Respuestas con un segundo modelo de respaldo | Google |
 
 Pega cada clave en su campo y pulsa **Guardar**; la app la prueba al momento (**Probar** no envía audio ni gasta crédito). Las claves se guardan en el Llavero. Mientras escucha, la ventana indica qué servicio transcribe: «transcribe Deepgram» o «transcribe Google (respaldo)». Deepgram cuesta unos $0,008 por minuto de voz con la distinción de hablantes y los nombres del perfil, unos $0,50 por hora, que se descuentan del crédito gratuito; la app no envía los silencios.
 
 Para probar Deepgram con tu clave sin hacer una llamada (dos voces del Mac hacen una pregunta cada una):
 
 ```bash
-dist/InglesEnVivo.app/Contents/MacOS/InglesEnVivo --probar-deepgram
+dist/Connection.app/Contents/MacOS/Connection --probar-deepgram
 ```
 
 ## Cómo distingue tu voz de la de la otra persona
@@ -41,7 +67,7 @@ No hace falta reconocer voces: la app separa por canal. Escucha solo el sonido q
 En **Configuración → Audio**:
 
 - **Voz de la otra persona.** La app de la llamada, o **Todo el audio del Mac** si la llamada está en el navegador o en una app que no aparece (en ese caso también tomaría música o avisos). No hace falta elegir altavoces: el sonido se toma antes de llegar a los parlantes o audífonos.
-- **Pausas de quien pregunta.** Cuánto silencio espera la app antes de dar por terminada la pregunta: 2 s por defecto, de 0,5 a 4 s. Si el entrevistador se calla menos que eso para leer, pensar o titubear, lo que diga después se suma a la misma pregunta. Súbelo si todavía se cortan preguntas; bájalo si prefieres la respuesta antes.
+- **Pausas de quien pregunta.** El ajuste habitual se puede regular de 0,5 a 4 s. **Responder en cuanto la pregunta esté clara** lo reduce a 0,75 s o menos cuando el transcriptor confirma una pregunta completa. En el modo adaptable, las frases que parecen a medias reciben al menos 4 s, y las que admiten detalles como lugar y fecha, al menos 3,5 s. Desactiva la espera adaptable para usar solo el valor fijo.
 - **Nombres que debe reconocer.** Nombres de los entrevistadores, ciudades o países que puedan mencionar (por ejemplo, Hungary). Se suman a los nombres que la app toma de tu perfil (Trujillo, Bulgaria, Sofia University, RutaUTP…) y ayudan a que la transcripción los escriba bien.
 - **Tu micrófono.** Solo para el modo «Seguir mi voz».
 
@@ -49,7 +75,7 @@ Con dos o más entrevistadores, Deepgram marca cada frase con un número de habl
 
 Mientras escucha, la barra verde junto a **Escuchando** muestra el nivel del audio de la otra persona. Si no se mueve cuando habla, elige otra fuente.
 
-El audio sale hacia Gemini Live, y las solicitudes de respuesta incluyen texto reciente y el perfil. La app conserva temporalmente en memoria la última transcripción y sugerencia. Usa la escucha solo cuando esté permitida en la reunión. Con **Ocultar Inglés en Vivo al compartir pantalla** (activado por defecto) las ventanas de la app y la franja bajo la cámara quedan fuera de capturas y de la pantalla compartida. Compruébalo en una llamada de prueba antes de depender de ello.
+El audio de la fuente seleccionada se envía al transcriptor activo, Deepgram o Google. Las solicitudes de respuesta a Gemini incluyen el texto reciente y el perfil. Usa la escucha solo cuando esté permitida en la reunión. **Ocultar Connection al compartir pantalla** solicita a macOS excluir las ventanas y la franja de la captura. Comprueba el resultado con la herramienta de reunión antes de depender de esta opción.
 
 ## Compilar y abrir
 
@@ -60,29 +86,30 @@ Requiere macOS 15 o posterior y las herramientas de Xcode. Desde la carpeta `Ing
 ```
 
 ```bash
-open dist/InglesEnVivo.app
+open dist/Connection.app
 ```
 
 `--preview-overlay` abre la app mostrando la franja con la respuesta de ejemplo, sin usar Gemini:
 
 ```bash
-open dist/InglesEnVivo.app --args --preview-overlay
+open dist/Connection.app --args --preview-overlay
 ```
 
 Puedes abrir `Package.swift` en Xcode para editar las fuentes. Usa el script para volver a generar el paquete de macOS con su firma.
 
-## Velocidad
+## Pausas y velocidad
 
-- La app da por terminada la pregunta cuando quien pregunta lleva 2 s en silencio (se ajusta en **Configuración → Audio**). Una pausa más corta para leer, pensar o titubear no la corta: la transcripción en vivo sigue sumando y lo que diga después entra en la misma pregunta.
-- Mientras tanto, a los 200 ms de cada pausa la app ya pide la respuesta con lo oído hasta ahí, sin mostrarla. Si al terminar la pregunta las palabras son las mismas, la respuesta aparece al instante; si no, se descarta y se pide otra.
-- La traducción y la respuesta llegan en streaming. Cada pregunta va a la vez a Gemini 3.5 Flash-Lite y a Gemini 3.1 Flash-Lite, y se muestra la primera que decide. La carga de cada modelo cambia de un minuto a otro: el 20 de noviembre, con el plan gratuito, uno tardó 7,6 s y el otro 1,9 s. Si un modelo está saturado (503) o sin cuota (429), responde el otro.
-- La respuesta adelantada sale como mucho una vez por segundo, para no gastar el límite por minuto del plan gratuito.
-- Con un plan de pago, las reglas y el perfil (desde ~8.000 caracteres) se cargan una vez en Gemini al iniciar la escucha y cada pregunta envía solo lo nuevo; la ventana lo indica con **Perfil cargado en Gemini**. El plan gratuito no permite caché (límite 0) y además atiende último en los picos de demanda. Para una entrevista importante conviene activar la facturación del proyecto en Google AI Studio: el costo de una entrevista es de céntimos.
+- Con los ajustes iniciales, «What is your favorite movie?» seguido de una pausa de 3 s, «in the United States» y otra pausa de 3 s antes de «from 2012?» se reúne en una pregunta. La detección usa patrones del inglés, la actividad del audio y la estabilidad de las palabras. Una pausa muy larga puede producir dos turnos.
+- Si el audio vuelve antes del cierre, la espera comienza de nuevo. Con ruido continuo se usan las palabras más recientes y un margen de 0,7 s. Si aún falta el texto definitivo, se espera hasta 1 s adicional.
+- Solo se inicia la generación después del cierre. Esto evita pedir respuestas por cada fragmento, a cambio de sumar el tiempo de generación a la espera. Si llega inmediatamente después un dato de lugar o fecha que encaja con la pregunta anterior, Connection puede retirar la respuesta y corregirla con el contexto completo.
+- La traducción y la respuesta aparecen mientras se generan. Gemini 3.5 Flash-Lite recibe la pregunta primero. Si en 0,8 s no empezó a responder, se consulta también a Gemini 3.1 Flash-Lite y se usa el primero que responda. Si el modelo principal se satura o agota su cuota, el respaldo entra de inmediato.
+- La memoria local funciona aunque la cuenta de Google no admita caché. El tiempo de reconocimiento y el de espera se solapan. La interfaz indica por separado el intervalo hasta las primeras palabras, el tiempo total y el origen de la respuesta.
 
-Para medir con tu clave y tu perfil, como lo hace la app:
+Para medir el índice local, sin enviar el perfil ni usar claves, ejecuta el primer comando. El segundo genera una voz de prueba con macOS, la transcribe con Nova-3 y contesta con la memoria o Gemini. Esta prueba en línea usa las claves y puede consumir crédito. El tiempo parte del final del audio sintético.
 
 ```bash
-dist/InglesEnVivo.app/Contents/MacOS/InglesEnVivo --medir 5
+dist/Connection.app/Contents/MacOS/Connection --medir 0 --solo-memoria
+dist/Connection.app/Contents/MacOS/Connection --medir 2 --con-voz --preguntas "What do you do in your free time?|How would you solve a disagreement in a team?"
 ```
 
 `--diagnostico` hace una consulta a cada modelo y muestra el estado y el mensaje de Google, sin mostrar la clave.
@@ -90,7 +117,7 @@ dist/InglesEnVivo.app/Contents/MacOS/InglesEnVivo --medir 5
 `--medir` simula una llamada: cada pregunta ve las anteriores y las tres últimas respuestas, como en la app, y muestra cuántas palabras tiene cada respuesta. Con `--perfil archivo.md` prueba un perfil sin cargarlo y con `--preguntas "Una|Otra"` usa tus preguntas. Con la variable `INGLES_EN_VIVO_DEBUG=1` muestra también por qué terminó cada respuesta y cuántos tokens usó:
 
 ```bash
-INGLES_EN_VIVO_DEBUG=1 dist/InglesEnVivo.app/Contents/MacOS/InglesEnVivo --medir 0 --preguntas "Tell us about yourself.|Why should we choose you?"
+INGLES_EN_VIVO_DEBUG=1 dist/Connection.app/Contents/MacOS/Connection --medir 0 --preguntas "Tell us about yourself.|Why should we choose you?"
 ```
 
 ## Base técnica
@@ -98,11 +125,13 @@ INGLES_EN_VIVO_DEBUG=1 dist/InglesEnVivo.app/Contents/MacOS/InglesEnVivo --medir
 | Archivo | Responsabilidad |
 | --- | --- |
 | `AudioCapture.swift` | ScreenCaptureKit toma el audio de una aplicación o de todo el Mac. Convierte a PCM mono de 16 kHz, mide el nivel y avisa cuándo la otra persona calla y cuándo vuelve a hablar. Tras 450 ms de silencio pide a la transcripción que cierre la frase. |
-| `QuestionAssembler.swift` | Une los trozos de una pregunta mientras las pausas no pasen de la tolerancia y decide cuándo terminó: por el silencio del audio o, con ruido de fondo, cuando dejan de llegar palabras nuevas. |
+| `QuestionAssembler.swift`, `EnglishSpeech.swift` | Unen transcripciones provisionales y definitivas, reconocen repeticiones y ajustan la espera al inglés y al audio. |
+| `ProfileText.swift`, `ProfileMemory.swift`, `ProfilePrompt.swift` | Lectura del Markdown, vocabulario, selección de apuntes y respuestas preparadas. |
+| `QuestionDisplay.swift`, `QuestionBlock.swift` | Preferencias de visibilidad y animación que deja espacio a la respuesta. |
 | `AudioDevices.swift` | Lista de micrófonos de macOS para el modo «Seguir mi voz». |
 | `Deepgram.swift` | Transcripción principal con Deepgram Nova-3 en tiempo real: frases completas, número de hablante y nombres del perfil como términos clave. |
 | `LiveTranscriber.swift` | Mantiene la captura durante toda la reunión, usa Deepgram y pasa a Gemini 3.5 Transcribe Live si Deepgram falla. Cambia de conexión sin cortes cuando una termina. |
-| `Gemini.swift` | Gemini 3.5 Flash-Lite decide si responder y transmite la traducción y la respuesta en streaming. Si la petición tarda en decidir, lanza una segunda idéntica y usa la primera que responda. |
+| `Gemini.swift` | Solicita la respuesta al cerrar la pregunta y recurre al modelo de respaldo si el primero tarda o se satura. |
 | `AssistantModel.swift` | Control de sesión, Llavero, agrupación de fragmentos, respuestas y medición de tiempos. |
 | `CameraOverlay.swift` | Franja bajo la cámara: panel sin foco, encima de todo (también de Zoom a pantalla completa), del tamaño exacto del texto; se mueve y cambia de tamaño. |
 | `SpeechFollower.swift` | Modo «Seguir mi voz»: reconocimiento de Apple en el Mac y alineación con la respuesta. |
@@ -113,20 +142,19 @@ Referencias oficiales de [ScreenCaptureKit](https://developer.apple.com/document
 
 ## Medir la latencia
 
-Bajo cada respuesta la app indica cuándo aparecieron las primeras palabras y cuándo terminó, contado desde que el otro participante dejó de hablar, más el tiempo de la transcripción. Ese tiempo incluye la espera por pausas, que también se indica. Para comparar solo la parte de Gemini, con tu clave y tu perfil guardados:
+Bajo cada respuesta la app indica cuándo aparecieron las primeras palabras y cuándo terminó, contado desde que el otro participante dejó de hablar, más el tiempo de la transcripción. Ese tiempo incluye la espera por pausas, que también se indica. Las opciones de diagnóstico `--benchmark`, `--benchmark-perfil` y `--diagnostico` son pruebas de desarrollo que pueden enviar el perfil completo a Google. Para probar la selección de apuntes de la app usa `--medir`. Para comparar los formatos de respuesta anteriores de Gemini puedes ejecutar lo siguiente.
 
 ```bash
-dist/InglesEnVivo.app/Contents/MacOS/InglesEnVivo --benchmark 5
+dist/Connection.app/Contents/MacOS/Connection --benchmark 5
 ```
 
 Muestra, en cada ronda, el tiempo de la petición anterior (JSON completo) y el de la actual (primeras palabras y respuesta completa). Con un perfil largo, mide también la versión con el perfil en caché.
 
-## Prueba de aceptación para el lunes 23 de noviembre
+## Pruebas
 
-- **Viernes 20.** Abrir la app y revisar el ejemplo. Con una clave, repetirlo y comprobar que use el perfil real.
-- **Sábado 21.** Probar una llamada con otra persona. Confirmar que al hablar el invitado aparezca la transcripción. Hablar por el propio micrófono y comprobar que la app no lo transcriba.
-- **Domingo 22.** Medir cinco preguntas, incluyendo una pausa y una solicitud sin signo de interrogación. Verificar que una conversación entre terceros no reemplace la respuesta anterior cuando sea claro a quién se dirigen. Revisar que el modelo no invente experiencias. Ajustar detección, permisos o reconexión donde falle.
-- **Lunes 23.** Repetir el flujo en un simulacro de Zoom con el perfil definitivo y en las condiciones previstas para la reunión.
+Desde el directorio del paquete, ejecuta `swift test`. Las pruebas usan transcripciones simuladas y preferencias temporales. No consumen crédito de las APIs.
+
+Para validar con audio real, haz una llamada de prueba. Pide a la otra persona que lea el ejemplo de la película con dos pausas de 3 s. Comprueba que se conserven país y año, que la respuesta permanezca al ocultarse la pregunta y que «Detener escucha» termine la captura.
 
 Preguntas para la prueba:
 
