@@ -18,7 +18,7 @@ enum Launcher {
             let custom = arguments.firstIndex(of: "--preguntas").flatMap { arguments.dropFirst($0 + 1).first }?
                 .split(separator: "|").map { String($0) } ?? []
             Task {
-                await Benchmark.measure(questions: count, profilePath: path, custom: custom)
+                await Benchmark.measure(questions: count, profilePath: path, custom: custom, voice: arguments.contains("--con-voz"))
                 exit(0)
             }
             dispatchMain()

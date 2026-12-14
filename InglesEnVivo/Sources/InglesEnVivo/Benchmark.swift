@@ -190,9 +190,51 @@ enum Benchmark {
         return Data(bytes: samples, count: Int(output.frameLength) * 2)
     }
 
-    /// `--medir [preguntas]`: a few questions with the saved profile, exactly as the app asks them.
-    static func measure(questions count: Int, profilePath: String? = nil, custom: [String] = []) async {
-        guard let key = key() else { return }
+    /// --medir --con-voz plays a synthetic voice directly into Nova-3. The local
+    /// question timer runs concurrently with transcription, as it does in a call.
+    private static func voiceQuestion(_ line: String, key: String, vocabulary: [String]) async throws -> QuestionAssembler.Question {
+        guard let audio = speech(line, voice: "Samantha") else { throw AssistantError.audioFormat }
+        let link = try await DeepgramConnection.open(key: key, keyterms: vocabulary)
+        let defaults = UserDefaults.standard
+        let delay = defaults.object(forKey: "pause-tolerance") as? Double ?? 2
+        let adaptive = defaults.object(forKey: "adaptive-pauses") as? Bool ?? true
+        let fast = defaults.object(forKey: "fast-answers") as? Bool ?? true
+        let collector = OSAllocatedUnfairLock(initialState: QuestionAssembler(tolerance: .seconds(delay), adaptive: adaptive, fast: fast))
+        let receiver = Task {
+            while let event = try? await link.receive() {
+                guard let content = event.serverContent else { continue }
+                collector.withLock { state in
+                    if let interim = content.interimInputTranscription?.text {
+                        state.heard(interim, final: false, speaker: content.speaker, preceding: "", at: .now)
+                    }
+                    if let final = content.inputTranscription?.text {
+                        state.heard(final, final: true, speaker: content.speaker, preceding: "", at: .now)
+                    }
+                }
+            }
+        }
+        defer { receiver.cancel(); link.close() }
+        let start = ContinuousClock.now
+        for offset in stride(from: 0, to: audio.count, by: 3_200) {
+            let end = min(offset + 3_200, audio.count)
+            try await link.send(.samples(audio.subdata(in: offset..<end)))
+            try await Task.sleep(until: start + .seconds(Double(end) / 32_000), clock: .continuous)
+        }
+        let end = ContinuousClock.now
+        collector.withLock { $0.quiet(since: end) }
+        for _ in 0..<4 {
+            try await link.send(.samples(Data(count: 3_200)))
+            try await Task.sleep(for: .milliseconds(100))
+        }
+        try await link.send(.endOfSpeech(end))
+        while end.duration(to: .now) < .seconds(9) {
+            if let question = collector.withLock({ $0.finish(at: .now) }) { return question }
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        throw AssistantError.slowConnection
+    }
+
+    static func measure(questions count: Int, profilePath: String? = nil, custom: [String] = [], voice: Bool = false) async {
         var profile = UserDefaults.standard.string(forKey: "assistant-profile") ?? ""
         if let profilePath {
             guard let text = try? String(contentsOfFile: (profilePath as NSString).expandingTildeInPath, encoding: .utf8) else {
@@ -200,35 +242,64 @@ enum Benchmark {
                 return
             }
             profile = text
-            print("Perfil de \((profilePath as NSString).lastPathComponent): \(text.count) caracteres")
         }
-        let clock = ContinuousClock()
+        let notes = profilePath == nil ? UserDefaults.standard.string(forKey: "interview-notes") ?? "" : ""
+        let start = ContinuousClock.now
+        let memory = ProfileMemory(markdown: profile, notes: notes)
+        let elapsed = start.duration(to: .now).components
+        let milliseconds = Double(elapsed.seconds) * 1_000 + Double(elapsed.attoseconds) / 1e15
+        print(String(format: "Perfil de %d caracteres · %d apuntes · %d respuestas locales · %.2f ms al preparar", profile.count, memory.facts, memory.answerCount, milliseconds))
+        if CommandLine.arguments.contains("--solo-memoria") { return }
+        guard let key = key() else { return }
+        var nova: String?
+        if voice {
+            nova = ProcessInfo.processInfo.environment["DEEPGRAM_API_KEY"] ?? (try? StoredKey.deepgram.read())
+            guard nova != nil else { print("Falta la clave para medir Nova-3."); return }
+        }
         try? await Gemini.warmUp(key: key)
-        let questions = ["Where are you from?", "What technologies did you use in your Help Desk project?",
+        let questions = ["Where are you from?", "How do you work in a team?",
                          "How could your experience help our university?", "Why should we choose you?",
-                         "Tell us about yourself.", "How could you apply what you do in Trujillo here in our city?",
+                         "Tell us about yourself.", "How would you use this experience back home?",
                          "How are you today?", "What is your biggest weakness?"]
-        // As in a call: each question sees the questions before it and the last three answers.
         var preceding = ""
         var previous: [String] = []
-        for question in custom.isEmpty ? Array(questions.prefix(max(1, count))) : custom {
-            let start = clock.now
-            var words: Duration?
-            var answer = ""
+        for line in custom.isEmpty ? Array(questions.prefix(max(1, count))) : custom {
             do {
-                for try await reply in Gemini(key: key).reply(to: question, preceding: preceding, profile: profile,
-                                                              previous: previous) {
-                    if words == nil, !reply.answer.isEmpty { words = start.duration(to: clock.now) }
-                    answer = reply.answer
+                var question = line
+                var ended: ContinuousClock.Instant?
+                if let nova {
+                    let result = try await voiceQuestion(line, key: nova, vocabulary: memory.vocabulary)
+                    question = result.text
+                    ended = result.ended
+                    if let ended {
+                        print("Nova-3 \(format(max(.zero, ended.duration(to: result.transcribed)))) · cierre \(format(ended.duration(to: .now)))")
+                    }
+                }
+                let sent = ContinuousClock.now
+                let origin = ended ?? sent
+                var first: ContinuousClock.Instant?
+                var answer = ""
+                let source: String
+                if let saved = memory.match(question) {
+                    answer = saved.answer
+                    first = .now
+                    source = "Memoria local"
+                } else {
+                    let facts = memory.context(for: question, preceding: preceding)
+                    source = "Gemini (\(facts.count) caracteres de perfil)"
+                    for try await reply in Gemini(key: key).reply(to: question, preceding: preceding, profile: facts, previous: previous) {
+                        if first == nil, !reply.answer.isEmpty { first = .now }
+                        answer = reply.answer
+                    }
                 }
                 let length = answer.split(whereSeparator: \.isWhitespace).count
-                print("\(format(words))  \(question)" + (answer.isEmpty ? "" : "  [\(length) palabras]")
-                      + "\n         → \(answer.isEmpty ? "(no responde: no hace falta)" : answer)")
+                print("\(source) · primeras palabras \(format(first.map { origin.duration(to: $0) })) · generación \(format(first.map { sent.duration(to: $0) })) · completa \(format(origin.duration(to: .now)))")
+                print("\(question) [\(length) palabras]\n→ \(answer.isEmpty ? "(sin respuesta)" : answer)")
+                preceding = String([preceding, question].filter { !$0.isEmpty }.joined(separator: "\n").suffix(900))
+                if !answer.isEmpty { previous = Array((previous + [answer]).suffix(3)) }
             } catch {
-                print("error  \(question): \(error.localizedDescription)")
+                print("Error en la prueba: \(error.localizedDescription)")
             }
-            preceding = String([preceding, question].filter { !$0.isEmpty }.joined(separator: "\n").suffix(900))
-            if !answer.isEmpty { previous = Array((previous + [answer]).suffix(3)) }
         }
     }
 
