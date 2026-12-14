@@ -2,7 +2,7 @@ import AVFoundation
 import Foundation
 import os
 
-/// `InglesEnVivo --benchmark [rondas]` compares the previous answer request (JSON, shown only when
+/// `Connection --benchmark [rondas]` compares the previous answer request (JSON, shown only when
 /// complete) with the current one (streamed text) using the saved key and profile.
 /// `GEMINI_API_KEY` in the environment takes precedence over the Keychain.
 @MainActor
@@ -156,7 +156,7 @@ enum Benchmark {
 
     /// Speaks `text` with a macOS voice and returns it as 16 kHz mono 16-bit PCM, the capture's format.
     nonisolated private static func speech(_ text: String, voice: String) -> Data? {
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent("inglesenvivo-\(voice).aiff")
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("connection-\(voice).aiff")
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/usr/bin/say")
         process.arguments = ["-v", voice, "-o", url.path, text]

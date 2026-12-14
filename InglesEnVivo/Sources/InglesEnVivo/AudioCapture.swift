@@ -75,7 +75,7 @@ final class AudioCapture {
 }
 
 private final class AudioOutput: NSObject, SCStreamOutput, SCStreamDelegate, @unchecked Sendable {
-    let queue = DispatchQueue(label: "InglesEnVivo.audio")
+    let queue = DispatchQueue(label: "Connection.audio")
     private let continuation: AudioCapture.Packets.Continuation
     private let onLevel: @Sendable (Float) -> Void
     private let target = AVAudioFormat(commonFormat: .pcmFormatInt16, sampleRate: 16_000,

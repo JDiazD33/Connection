@@ -2,14 +2,14 @@
 set -eo pipefail
 cd "$(dirname "$0")"
 
-app="$PWD/dist/InglesEnVivo.app"
+app="$PWD/dist/Connection.app"
 module_cache="$PWD/.build/app-module-cache"
 mkdir -p "$app/Contents/MacOS" "$module_cache"
 
 xcrun swiftc -swift-version 6 -O -whole-module-optimization \
     -sdk "$(xcrun --show-sdk-path)" -target "$(uname -m)-apple-macosx15.0" \
-    -module-cache-path "$module_cache" -module-name InglesEnVivo \
-    Sources/InglesEnVivo/*.swift -o "$app/Contents/MacOS/InglesEnVivo"
+    -module-cache-path "$module_cache" -module-name Connection \
+    Sources/InglesEnVivo/*.swift -o "$app/Contents/MacOS/Connection"
 cp "Resources/Info.plist" "$app/Contents/Info.plist"
 
 # Signing with the same certificate every time keeps the screen-and-audio permission and the Keychain

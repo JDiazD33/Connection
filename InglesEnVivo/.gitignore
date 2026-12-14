@@ -1,2 +1,5 @@
 .build/
 dist/
+
+# Xcode workspace and per-user settings generated for this package
+.swiftpm/xcode/

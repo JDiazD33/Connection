@@ -43,17 +43,17 @@ enum Launcher {
             }
             dispatchMain()
         } else {
-            InglesEnVivoApp.main()
+            ConnectionApp.main()
         }
     }
 }
 
-struct InglesEnVivoApp: App {
+struct ConnectionApp: App {
     @StateObject private var model = AssistantModel()
     @AppStorage("window-pinned") private var pinned = true
 
     var body: some Scene {
-        Window("Inglés en Vivo", id: "assistant") {
+        Window("Connection", id: "assistant") {
             AssistantView(model: model, pinned: $pinned)
                 .frame(minWidth: 465, minHeight: 450)
                 .onDisappear { model.windowClosed() }
@@ -488,7 +488,7 @@ private struct SettingsView: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
-            Toggle("Ocultar Inglés en Vivo al compartir pantalla", isOn: $model.hideFromCapture)
+            Toggle("Ocultar Connection al compartir pantalla", isOn: $model.hideFromCapture)
             LabeledContent("Ancho") {
                 Slider(value: $model.overlayWidth, in: 360...1_000, step: 10).frame(width: 240)
             }

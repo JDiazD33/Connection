@@ -2,7 +2,9 @@
 import PackageDescription
 
 let package = Package(
-    name: "InglesEnVivo",
+    name: "Connection",
     platforms: [.macOS(.v15)],
-    targets: [.executableTarget(name: "InglesEnVivo")]
+    targets: [
+        .executableTarget(name: "Connection", path: "Sources/InglesEnVivo")
+    ]
 )

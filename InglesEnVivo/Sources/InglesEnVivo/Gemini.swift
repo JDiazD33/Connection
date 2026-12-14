@@ -29,7 +29,7 @@ enum AssistantError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .permission: "Autoriza Inglés en Vivo en Ajustes del Sistema → Privacidad y seguridad → Grabación de pantalla y audio del sistema. Si macOS lo pide, cierra y vuelve a abrir la app."
+        case .permission: "Autoriza Connection en Ajustes del Sistema → Privacidad y seguridad → Grabación de pantalla y audio del sistema. Si macOS lo pide, cierra y vuelve a abrir la app."
         case .missingSource: "Abre la aplicación de la reunión, actualiza la lista y selecciónala."
         case .noDisplay: "macOS no encontró una pantalla disponible para iniciar la captura."
         case .audioFormat: "No se pudo convertir el audio de la aplicación seleccionada."
