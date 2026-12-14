@@ -90,6 +90,8 @@ struct Timing: Equatable {
     var complete: Duration?
     /// The silence the app waited for in case the question went on. Part of `firstWords`.
     var waited: Duration? = nil
+    var local = false
+    var contextCharacters = 0
 }
 
 @MainActor
@@ -101,42 +103,6 @@ final class AssistantModel: ObservableObject {
         translation: "Cuéntame sobre un proyecto de software en el que trabajaste y qué aprendiste.",
         answer: "I worked on a small web app with my classmates. I helped build the login page and test the app. I learned how to explain my ideas clearly and ask for help when I needed it."
     )
-
-    /// What to paste into ChatGPT so it writes a profile this app can use.
-    static let profileInstructions = """
-        Escribe mi perfil en Markdown para una app que me ayuda a responder en inglés, al instante, durante una entrevista o conversación. La app usará este texto como la única fuente de datos sobre mí y lo envía a la IA en cada pregunta, así que debe ser concreto y corto.
-
-        Reglas:
-        - Usa solo lo que sabes de mí por nuestras conversaciones. No inventes nada.
-        - Si no sabes algo, escribe "Por completar" en ese punto.
-        - Frases cortas, en primera persona, con datos concretos (nombres de proyectos, tecnologías, fechas, resultados).
-        - Entre 1.200 y 1.800 palabras en total.
-        - Las respuestas preparadas van en inglés sencillo (nivel B1), naturales para decir en voz alta, con contracciones (I'm, I'd), de 5 a 6 frases cortas (unas 60 a 90 palabras): una respuesta directa, un ejemplo concreto de mi perfil y una frase final que lo conecte con mis metas. Usa un ejemplo distinto en cada respuesta; no repitas el mismo proyecto en todas.
-
-        Usa exactamente esta estructura:
-
-        # Perfil
-        ## Contexto de la entrevista
-        (para qué es, quiénes entrevistan y cuántos son, en qué idioma, si es en línea)
-        ## Datos básicos
-        (nombre, de dónde soy, edad, a qué me dedico, idiomas y nivel de inglés)
-        ## Mi ciudad
-        (dos o tres datos concretos de mi ciudad para poder describirla)
-        ## Estudios
-        ## Programación
-        (lenguajes y herramientas que domino, cómo programo, qué me gusta y qué me cuesta)
-        ## Proyectos
-        (uno por párrafo: qué era, qué hice yo exactamente, tecnologías y resultado)
-        ## Cómo trabajo en equipo
-        ## Cómo soy con mis amigos
-        ## Cómo soy con mi familia
-        ## Personalidad
-        (fortalezas, puntos a mejorar y valores)
-        ## Intereses y tiempo libre
-        ## Metas
-        ## Respuestas preparadas
-        (entre 20 y 25 preguntas, cada una con el formato "### Pregunta en inglés" y debajo mi respuesta. Incluye: saludos y charla breve (How are you?, Where are you from?, Tell us about your city); preguntas típicas de la entrevista (Tell us about yourself, Why should we choose you?, What is your biggest weakness?, Tell us about a challenge you overcame, What will you do after the program?, Do you have any questions for us?); y preguntas sobre mis proyectos, mi motivación y cómo aplicaría lo aprendido en mi ciudad)
-        """
 
     @Published var phase = Phase.idle
     @Published var status = "En espera"
@@ -153,19 +119,24 @@ final class AssistantModel: ObservableObject {
     @Published var inputLevel: Double = 0
     /// Names and words the transcriber should expect, typed by the user (interviewers, places).
     @Published var extraVocabulary: String {
-        didSet { UserDefaults.standard.set(extraVocabulary, forKey: "extra-vocabulary") }
+        didSet { UserDefaults.standard.set(extraVocabulary, forKey: "extra-vocabulary"); rebuildMemory() }
     }
     @Published var profile: String {
-        didSet { UserDefaults.standard.set(profile, forKey: "assistant-profile") }
+        didSet { UserDefaults.standard.set(profile, forKey: "assistant-profile"); rebuildMemory() }
     }
+    @Published var interviewNotes: String {
+        didSet { UserDefaults.standard.set(interviewNotes, forKey: "interview-notes"); rebuildMemory() }
+    }
+    @Published private(set) var memory: ProfileMemory?
+    private var indexing: Task<Void, Never>?
+    private var translationTask: Task<Void, Never>?
+    private var translations: [String: String] = [:]
     @Published var hasKey = false
     @Published var hasDeepgramKey = false
     /// Which service transcribes right now, while listening.
     @Published private(set) var transcriptionProvider: TranscriptionProvider?
     /// Something worth knowing that does not stop the session, such as Deepgram falling back to Google.
     @Published var notice: String?
-    /// Learned when listening starts: the free tier cannot keep the profile in a cache.
-    @Published private(set) var googleFreeTier: Bool?
     @Published var liveTranscript = ""
     @Published private(set) var suggestion: Suggestion?
     @Published private(set) var questionExpired = false
@@ -182,8 +153,6 @@ final class AssistantModel: ObservableObject {
     @Published var showingSettings = false
     @Published var previewingOverlay = false
     @Published var reconnecting = false
-    /// The rules and profile are stored at Google for this session.
-    @Published private(set) var profileCached = false
 
     @Published var overlayEnabled: Bool {
         didSet { UserDefaults.standard.set(overlayEnabled, forKey: "overlay-enabled") }
@@ -248,10 +217,6 @@ final class AssistantModel: ObservableObject {
     private var cachedKey: String?
     private var cachedDeepgramKey: String?
     private var key: String?
-    private var profileCache: (name: String, profile: String)? {
-        didSet { profileCached = profileCache != nil }
-    }
-    private var cacheTask: Task<Void, Never>?
 
     private var generations: [Int: Task<Void, Never>] = [:]
     private var turns: [Int: Turn] = [:]
@@ -279,6 +244,8 @@ final class AssistantModel: ObservableObject {
         let spoken: ContinuousClock.Instant?
         let transcribed: ContinuousClock.Instant
         let waited: Duration?
+        var contextCharacters = 0
+        var local = false
     }
 
     init() {
@@ -287,6 +254,7 @@ final class AssistantModel: ObservableObject {
         fastAnswers = defaults.object(forKey: "fast-answers") as? Bool ?? true
         adaptivePauses = defaults.object(forKey: "adaptive-pauses") as? Bool ?? true
         profile = defaults.string(forKey: "assistant-profile") ?? ""
+        interviewNotes = defaults.string(forKey: "interview-notes") ?? ""
         sourceID = defaults.string(forKey: "audio-source") ?? "us.zoom.xos"
         microphoneUID = defaults.string(forKey: "microphone-uid") ?? ""
         extraVocabulary = defaults.string(forKey: "extra-vocabulary") ?? ""
@@ -303,6 +271,7 @@ final class AssistantModel: ObservableObject {
         let range = Self.pauseToleranceRange
         pauseTolerance = (defaults.object(forKey: "pause-tolerance") as? Double)
             .map { min(max($0, range.lowerBound), range.upperBound) } ?? 2
+        rebuildMemory(immediate: true)
         refreshSources()
         updateKeyStatus()
         overlay.bind(to: self)
@@ -311,6 +280,26 @@ final class AssistantModel: ObservableObject {
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in MainActor.assumeIsolated { self?.syncFollower() } }
             .store(in: &subscriptions)
+    }
+
+    /// Debounce edits and do all parsing off the main thread. A stale index is never
+    /// published over a more recent edit, even when importing a long profile.
+    private func rebuildMemory(immediate: Bool = false) {
+        indexing?.cancel()
+        memory = nil
+        translations.removeAll()
+        let markdown = profile, notes = interviewNotes, extra = extraVocabulary
+        indexing = Task { [weak self] in
+            if !immediate {
+                do { try await Task.sleep(for: .milliseconds(220)) } catch { return }
+            }
+            let worker = Task.detached(priority: .userInitiated) {
+                ProfileMemory(markdown: markdown, notes: notes, extraVocabulary: extra)
+            }
+            let built = await withTaskCancellationHandler { await worker.value } onCancel: { worker.cancel() }
+            guard !Task.isCancelled else { return }
+            self?.memory = built
+        }
     }
 
     func refreshSources() {
@@ -398,7 +387,7 @@ final class AssistantModel: ObservableObject {
     }
 
     func start() {
-        guard phase == .idle else { return }
+        guard phase == .idle, let memory else { return }
         error = nil
         do {
             guard let key = try storedKey() else {
@@ -419,7 +408,7 @@ final class AssistantModel: ObservableObject {
             let capture = AudioCapture { [weak self] level in
                 Task { @MainActor in self?.inputLevel = Double(level) }
             }
-            let vocabulary = ProfileText.vocabulary(from: profile, extra: extraVocabulary)
+            let vocabulary = memory.vocabulary
             let keys = TranscriptionKeys(deepgram: deepgram, gemini: key)
             let transcriber = LiveTranscriber(keys: keys, capture: capture, vocabulary: vocabulary) { [weak self] event in
                 self?.handle(event)
@@ -428,7 +417,6 @@ final class AssistantModel: ObservableObject {
             let source = sourceID
             sessionTask = Task { await listen(transcriber, source: source) }
             warmTask = Task { await keepWarm(key: key) }
-            prepareCache(key: key)
         } catch {
             self.error = error.localizedDescription
         }
@@ -482,7 +470,7 @@ final class AssistantModel: ObservableObject {
     }
 
     func showExample() {
-        guard phase == .idle, !isThinking else { return }
+        guard phase == .idle, !isThinking, memory != nil else { return }
         resetConversation()
         error = nil
         previewingOverlay = true
@@ -534,7 +522,6 @@ final class AssistantModel: ObservableObject {
         await transcriber.stop()
         warmTask?.cancel()
         warmTask = nil
-        dropCache()
         self.transcriber = nil
         sessionTask = nil
         finishTask?.cancel()
@@ -674,33 +661,48 @@ final class AssistantModel: ObservableObject {
     /// requests stop as soon as a newer one starts answering.
     private func generate(_ id: Int, key: String) async {
         defer { finish(id) }
-        var cache = profileCache?.profile == profile ? profileCache?.name : nil
-        while let turn = turns[id] {
-            do {
-                let replies = Gemini(key: key).reply(to: turn.text, preceding: turn.preceding, profile: profile,
-                                                     alternate: turn.alternate, cache: cache, speaker: turn.speaker,
-                                                     previous: turn.previous)
-                for try await reply in replies {
-                    guard !Task.isCancelled else { return }
-                    guard reply.decision == .answer else { continue }
-                    guard show(reply, turnID: id) else { return }
-                }
-                if id == lastTurnID { error = nil }
-                return
-            } catch {
-                guard !Task.isCancelled else { return }
-                if cache != nil, let failure = error as? AssistantError, case let .http(code) = failure, (400...404).contains(code) {
-                    // The cache expired or this key cannot use one: send the profile inline from now on.
-                    profileCache = nil
-                    cache = nil
-                    continue
-                }
-                guard id == lastTurnID else { return }
-                self.error = error is URLError
-                    ? "No se pudo consultar Gemini. Revisa tu conexión e inténtalo de nuevo."
-                    : error.localizedDescription
-                return
+        guard var turn = turns[id], let memory, !Task.isCancelled else { return }
+        if !turn.alternate, let saved = memory.match(turn.text) {
+            turn.local = true
+            turns[id] = turn
+            let translation = translations[turn.text] ?? saved.translation
+            let reply = Reply(decision: .answer, translation: translation, answer: saved.answer, isComplete: true)
+            if show(reply, turnID: id), translation.isEmpty {
+                translateLegacyQuestion(turn.text, id: id, key: key)
             }
+            return
+        }
+        let facts = memory.context(for: turn.text, preceding: turn.preceding)
+        turn.contextCharacters = facts.count
+        turns[id] = turn
+        do {
+            let replies = Gemini(key: key).reply(to: turn.text, preceding: turn.preceding, profile: facts,
+                                                 alternate: turn.alternate, speaker: turn.speaker, previous: turn.previous)
+            for try await reply in replies {
+                guard !Task.isCancelled else { return }
+                guard reply.decision == .answer else { continue }
+                guard show(reply, turnID: id) else { return }
+            }
+            if id == lastTurnID { error = nil }
+        } catch {
+            guard !Task.isCancelled, id == lastTurnID else { return }
+            self.error = error is URLError
+                ? "No se pudo consultar Gemini. Revisa tu conexión e inténtalo de nuevo."
+                : error.localizedDescription
+        }
+    }
+
+    /// Older Markdown profiles have only English. Never hold up the saved answer
+    /// while translating the question, and never overwrite a newer suggestion.
+    private func translateLegacyQuestion(_ text: String, id: Int, key: String) {
+        guard questionDisplay.window != .hidden || (overlayEnabled && questionDisplay.overlay != .hidden) else { return }
+        translationTask = Task { [weak self] in
+            guard let translation = try? await Gemini(key: key).translate(question: text),
+                  !Task.isCancelled, let self, shownTurnID == id,
+                  var current = suggestion, current.question == text else { return }
+            translations[text] = translation
+            current.translation = translation
+            present(current, newTurn: false)
         }
     }
 
@@ -710,12 +712,14 @@ final class AssistantModel: ObservableObject {
         let origin = turn.spoken ?? turn.transcribed
         let newTurn = id > shownTurnID
         if newTurn {
+            translationTask?.cancel()
             shownTurnID = id
+            error = nil
             for (other, task) in generations where other < id { task.cancel() }
             demonstration = false
             timing = Timing(fromSpeech: turn.spoken != nil,
                             transcript: turn.spoken.map { max($0.duration(to: turn.transcribed), .zero) },
-                            waited: turn.waited)
+                            waited: turn.waited, local: turn.local, contextCharacters: turn.contextCharacters)
         }
         present(Suggestion(question: turn.text, translation: reply.translation, answer: reply.answer), newTurn: newTurn)
         let now = ContinuousClock.now
@@ -758,41 +762,9 @@ final class AssistantModel: ObservableObject {
         }
     }
 
-    /// Leaves the rules and profile stored at Google for this session, so each question sends only
-    /// the new speech. Short profiles are sent inline; they cost little and Gemini also reuses them.
-    private func prepareCache(key: String) {
-        let profile = self.profile
-        let system = Gemini.systemText(profile: profile)
-        guard system.count >= 8_000 else { return }
-        cacheTask = Task {
-            let name: String
-            do {
-                name = try await Gemini.createCache(key: key, system: system)
-                googleFreeTier = false
-            } catch AssistantError.quota {
-                // "TotalCachedContentStorageTokensPerModelFreeTier … limit=0": the free tier has no cache.
-                googleFreeTier = true
-                return
-            } catch {
-                return
-            }
-            guard !Task.isCancelled, phase == .connecting || phase == .listening else {
-                await Gemini.deleteCache(key: key, name: name)
-                return
-            }
-            profileCache = (name, profile)
-        }
-    }
-
-    private func dropCache() {
-        cacheTask?.cancel()
-        cacheTask = nil
-        guard let profileCache, let key else { return }
-        self.profileCache = nil
-        Task { await Gemini.deleteCache(key: key, name: profileCache.name) }
-    }
-
     private func cancelGenerations() {
+        translationTask?.cancel()
+        translations.removeAll()
         generations.values.forEach { $0.cancel() }
         generations.removeAll()
         turns.removeAll()

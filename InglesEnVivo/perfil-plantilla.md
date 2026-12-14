@@ -1,79 +1,87 @@
 # Perfil
 
-> Plantilla para Inglés en Vivo. Complétala a mano o pídele a ChatGPT que la llene con el botón
-> **Copiar instrucciones para ChatGPT** (Configuración → Perfil). Deja "Por completar" en lo que no
-> sepas: la app nunca inventa datos que no estén aquí. Luego impórtala con **Importar .md…**.
+> Plantilla de Connection. Completa solo datos reales que quieras compartir.
+> Usa una idea por línea y conserva los encabezados. Puedes escribir los datos en español.
+> Si usas «Apuntes de esta entrevista», copia literalmente esos apuntes en el contexto.
+
+## Contexto de la entrevista
+- Oportunidad, país e institución o empresa: Por completar
+- Por qué elegí este programa o puesto: Por completar
+- Qué puedo aportar: Por completar
 
 ## Datos básicos
 - Nombre: Por completar
-- De dónde soy: Por completar
-- Edad: Por completar
-- A qué me dedico: Por completar
-- Idiomas y nivel de inglés: español nativo; inglés A2–B1 (Por completar)
+- Ciudad y país de origen: Por completar
+- Ocupación: Por completar
+- Idiomas y nivel de inglés: Por completar
 
 ## Estudios
-Por completar
+- Carrera, centro y etapa: Por completar
+- Qué me interesa aprender y por qué: Por completar
 
-## Programación
-- Lenguajes y herramientas que domino: Por completar
-- Cómo programo: Por completar
-- Qué me gusta y qué me cuesta: Por completar
+## Trabajo y proyectos
+- Proyecto, problema, mi aporte personal, herramientas y resultado: Por completar
+- Otro reto, mi decisión y lo que aprendí: Por completar
 
-## Proyectos
-**Nombre del proyecto.** Qué era, qué hice yo exactamente, tecnologías y resultado. Por completar
+## Trabajo en equipo
+- Desacuerdo, cómo actué y resultado: Por completar
 
-## Cómo trabajo en equipo
-Por completar
-
-## Cómo soy con mis amigos
-Por completar
-
-## Cómo soy con mi familia
-Por completar
-
-## Personalidad
-- Fortalezas: Por completar
-- Puntos a mejorar: Por completar
-- Valores: Por completar
+## Familia y amigos
+- Cómo nos relacionamos y un ejemplo que puedo compartir: Por completar
 
 ## Intereses y tiempo libre
-Por completar
+- Actividad, frecuencia y por qué la disfruto: Por completar
 
-## Metas
-Por completar
+## Personalidad
+- Fortaleza y ejemplo: Por completar
+- Qué estoy mejorando y cómo: Por completar
+
+## Motivación y metas
+- Para una beca, por qué ese país y cómo aplicaré lo aprendido al volver: Por completar
+- Para un empleo, qué problema puedo resolver y qué aportaría al equipo: Por completar
 
 ## Respuestas preparadas
-Escribe la pregunta en inglés y debajo tu respuesta en inglés sencillo, de 5 a 6 frases cortas (unas
-60 a 90 palabras): una respuesta directa, un ejemplo concreto y una frase final que lo conecte con tus
-metas. Usa un ejemplo distinto en cada respuesta. Si te hacen esa pregunta (o una parecida), la app
-usará tu respuesta casi palabra por palabra.
+
+> Escribe en EN lo que dirías en primera persona. Usa frases breves y naturales.
+> Incluye un ejemplo concreto si hace falta. Añade tantas preguntas como necesites.
+> Si el entrevistador cambia la pregunta, Connection usará los apuntes para adaptarla.
 
 ### Tell me about yourself.
-Por completar
+ES: Cuéntame sobre ti.
+EN: Por completar
 
 ### What do you study?
-Por completar
+ES: ¿Qué estudias?
+EN: Por completar
 
 ### What do you do in your free time?
-Por completar
-
-### Why do you want to improve your English?
-Por completar
-
-### Tell me about a project you are proud of.
-Por completar
-
-### What is your biggest strength?
-Por completar
-
-### What is something you want to improve?
-Por completar
-
-### How would your friends describe you?
-Por completar
+ES: ¿Qué haces en tu tiempo libre?
+EN: Por completar
 
 ### Tell me about your family.
-Por completar
+ES: Cuéntame sobre tu familia.
+EN: Por completar
 
-### Where do you see yourself in five years?
-Por completar
+### Why did you choose this country?
+ES: ¿Por qué elegiste este país?
+EN: Por completar
+
+### Why are you interested in this position?
+ES: ¿Por qué te interesa este puesto?
+EN: Por completar
+
+### Tell me about a project you worked on and what you learned.
+ES: Cuéntame sobre un proyecto en el que trabajaste y qué aprendiste.
+EN: Por completar
+
+### How did you handle a disagreement in your team?
+ES: ¿Cómo resolviste un desacuerdo en tu equipo?
+EN: Por completar
+
+### How would you apply what you learn here when you return home?
+ES: ¿Cómo aplicarías lo que aprendas aquí cuando vuelvas a tu país?
+EN: Por completar
+
+### Do you have any questions for us?
+ES: ¿Tienes alguna pregunta para nosotros?
+EN: Por completar

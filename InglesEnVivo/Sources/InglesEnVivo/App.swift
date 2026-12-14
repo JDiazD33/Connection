@@ -141,7 +141,7 @@ private struct AssistantView: View {
                 }
                 HStack {
                     Button("Probar ejemplo") { model.showExample() }
-                        .disabled(model.phase != .idle || model.isThinking)
+                        .disabled(model.phase != .idle || model.isThinking || model.memory == nil)
                     Button("Regenerar") { model.regenerate() }
                         .disabled(!model.canRegenerate)
                     Spacer()
@@ -196,6 +196,7 @@ private struct AssistantView: View {
 
                 if model.phase == .idle {
                     Button("Iniciar escucha") { model.start() }
+                        .disabled(model.memory == nil)
                         .buttonStyle(.borderedProminent)
                 } else {
                     Button("Detener escucha") { model.stop() }
@@ -209,9 +210,13 @@ private struct AssistantView: View {
                     LevelMeter(level: model.inputLevel)
                         .help("Nivel del audio de la otra persona. Si no se mueve cuando habla, revisa la fuente de audio.")
                 }
-                if model.phase == .listening && model.profileCached {
-                    Label("Perfil cargado en Gemini", systemImage: "bolt.fill")
+                if model.memory == nil {
+                    ProgressView().controlSize(.small)
+                    Text("Preparando perfil…")
+                } else if model.phase == .listening, let memory = model.memory, memory.answerCount > 0 {
+                    Label("\(memory.answerCount) en memoria", systemImage: "bolt.fill")
                         .foregroundStyle(.secondary)
+                        .help("Respuestas preparadas que Connection puede mostrar desde este Mac.")
                 }
             }
             .font(.caption)
@@ -240,16 +245,20 @@ private extension Timing {
     var summary: String? {
         guard let firstWords else { return nil }
         let origin = fromSpeech ? "desde que terminó la pregunta" : "desde la transcripción"
-        var parts = ["Primeras palabras a \(Self.seconds(firstWords)) \(origin)"]
-        if let complete { parts.append("completa a \(Self.seconds(complete))") }
-        if let waited { parts.append("incluye \(Self.seconds(waited)) de espera por pausas") }
+        var parts = [local ? "Memoria local" : "Gemini · \(contextCharacters) caracteres de perfil",
+                     "primeras palabras en \(Self.seconds(firstWords)) \(origin)"]
+        if let complete, !local { parts.append("completa en \(Self.seconds(complete))") }
+        if let waited {
+            parts.append("espera \(Self.seconds(waited))")
+            if !local { parts.append("generación \(Self.seconds(max(.zero, firstWords - waited)))") }
+        }
         if let transcript { parts.append("transcripción \(Self.seconds(transcript))") }
         return parts.joined(separator: " · ")
     }
 
     static func seconds(_ duration: Duration) -> String {
         let value = Double(duration.components.seconds) + Double(duration.components.attoseconds) / 1e18
-        return value.formatted(.number.precision(.fractionLength(1))) + " s"
+        return value.formatted(.number.precision(.fractionLength(2))) + " s"
     }
 }
 
@@ -317,8 +326,8 @@ private struct SettingsView: View {
 
                 Divider()
                 Text("Respuestas").font(.headline)
-                serviceRow("Google Gemini 3.5 Flash-Lite y 3.1 Flash-Lite", role: "A la vez", ready: model.hasKey,
-                           detail: "Cada pregunta va a los dos modelos y se muestra la primera respuesta.",
+                serviceRow("Google Gemini 3.5 Flash-Lite y 3.1 Flash-Lite", role: "Con respaldo", ready: model.hasKey,
+                           detail: "La memoria local resuelve las coincidencias. Gemini redacta las demás respuestas con los datos relevantes.",
                            missing: "Sin clave de Google no hay respuestas.")
                 SecureField(model.hasKey ? "Pega una clave nueva para reemplazarla" : "Pega tu clave de Google AI Studio",
                             text: $draft.key)
@@ -339,14 +348,6 @@ private struct SettingsView: View {
                     .disabled(draft.key.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
                 if let result = draft.googleResult { testResult(result) }
-                if model.googleFreeTier == true {
-                    Label("Plan gratuito de Google: el perfil no se guarda en caché y, en horas de mucha demanda, las respuestas esperan más. Con la facturación del proyecto activada son más rápidas y estables.",
-                          systemImage: "exclamationmark.triangle")
-                        .font(.caption)
-                        .foregroundStyle(.orange)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-
                 if let error = draft.error { Text(error).foregroundStyle(.red) }
                 Text("Las claves se guardan en el Llavero de este Mac. «Probar» no envía audio ni gasta crédito.")
                     .font(.caption)
@@ -397,31 +398,43 @@ private struct SettingsView: View {
     }
 
     private var profileTab: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("Incluye estudios, proyectos reales, cómo eres y respuestas que te gustaría dar. Puedes escribirlo en español; la app responde en inglés.")
-                .font(.callout)
+        VStack(alignment: .leading, spacing: 9) {
+            Text("Apuntes de esta entrevista").font(.headline)
+            TextField("Ej. Beca en Hungría, ingeniería de software, entrevista en inglés",
+                      text: $model.interviewNotes, axis: .vertical)
+                .lineLimit(1...3)
+                .onChange(of: model.interviewNotes) { _, value in
+                    if value.count > ProfileMemory.notesLimit {
+                        model.interviewNotes = String(value.prefix(ProfileMemory.notesLimit))
+                    }
+                }
+            Text("Estos apuntes tienen prioridad y se incluyen al copiar las instrucciones. Actualízalos cuando cambies de entrevista.")
+                .font(.caption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             HStack {
                 Button("Importar .md…") { chooseFile() }
                 Button(draft.copied ? "Copiado ✓" : "Copiar instrucciones para ChatGPT") { copyInstructions() }
-                    .help("Pégalas en ChatGPT: te devolverá tu perfil en Markdown, listo para importar")
+                    .help("Pega las instrucciones en ChatGPT y guarda el resultado como perfil.md")
                 Spacer()
             }
             TextEditor(text: $model.profile)
                 .font(.body)
-                .border(.quaternary)
-                .accessibilityLabel("Tu perfil")
-            HStack(alignment: .firstTextBaseline) {
-                Text(profileSize)
+                .padding(5)
+                .overlay(RoundedRectangle(cornerRadius: 6).stroke(.quaternary))
+                .accessibilityLabel("Tu perfil en Markdown")
+            if let memory = model.memory {
+                Label("\(memory.facts) apuntes · \(memory.answerCount) respuestas directas en memoria", systemImage: "bolt.fill")
+                    .font(.callout.weight(.medium))
+                Text(memory.answerCount == 0 && !model.interviewNotes.isEmpty && !model.profile.isEmpty
+                     ? "Si cambiaste de entrevista, actualiza el contexto del archivo con los mismos apuntes para usar las respuestas guardadas."
+                     : "El Markdown se prepara en tu Mac. Para preguntas nuevas se envían a Gemini hasta 3.200 caracteres seleccionados del perfil.")
                     .font(.caption)
-                    .foregroundStyle(model.profile.count > Gemini.profileLimit ? .red : .secondary)
-                Spacer()
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else {
+                Label("Preparando la memoria local…", systemImage: "clock")
             }
-            Text("El perfil se guarda en este Mac. Al iniciar la escucha se carga una vez en Gemini y cada pregunta envía solo lo nuevo, así un perfil largo no retrasa la respuesta.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
             if let error = draft.importError { Text(error).font(.caption).foregroundStyle(.red) }
         }
         .padding(12)
@@ -581,20 +594,11 @@ private struct SettingsView: View {
     }
 
     private var vocabularySummary: String {
-        let fromProfile = ProfileText.vocabulary(from: model.profile)
+        let fromProfile = model.memory?.vocabulary ?? []
         let sample = fromProfile.prefix(6).joined(separator: ", ")
         return fromProfile.isEmpty
             ? "Sepáralos con comas. Ayudan a transcribir bien nombres propios, ciudades y países."
-            : "Sepáralos con comas. Además se usan \(fromProfile.count) nombres de tu perfil (\(sample)…)."
-    }
-
-    private var profileSize: String {
-        let count = model.profile.count
-        let tokens = (count / 4).formatted()
-        if count > Gemini.profileLimit {
-            return "\(count.formatted()) caracteres. Solo se usan los primeros \(Gemini.profileLimit.formatted())."
-        }
-        return "\(count.formatted()) caracteres · unos \(tokens) tokens"
+            : "Sepáralos con comas. Se usan \(fromProfile.count) términos (\(sample)…)."
     }
 
     private func chooseFile() {
@@ -623,7 +627,7 @@ private struct SettingsView: View {
 
     private func copyInstructions() {
         NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(AssistantModel.profileInstructions, forType: .string)
+        NSPasteboard.general.setString(ProfilePrompt.instructions(notes: model.interviewNotes), forType: .string)
         draft.copied = true
         Task {
             try? await Task.sleep(for: .seconds(2))

@@ -30,7 +30,7 @@ enum ProfileText {
         var terms: [String] = []
         func add(_ term: String) {
             let cleaned = term.trimmingCharacters(in: .whitespacesAndNewlines.union(.punctuationCharacters))
-            guard cleaned.count >= 2,
+            guard terms.count < 100, cleaned.count >= 2,
                   !terms.contains(where: { $0.caseInsensitiveCompare(cleaned) == .orderedSame }) else { return }
             terms.append(cleaned)
         }
@@ -78,7 +78,7 @@ enum ProfileText {
             flush()
         }
         found.sorted { $0.value.count != $1.value.count ? $0.value.count > $1.value.count : $0.value.order < $1.value.order }
-            .forEach { add($0.key) }
+            .prefix(100).forEach { add($0.key) }
         return Array(terms.prefix(100))
     }
 
@@ -102,8 +102,8 @@ enum ProfileText {
 
     /// Capitalized words that are not names (English and Spanish), so they are not sent as vocabulary.
     private static let commonWords: Set<String> = [
-        "i", "i'm", "i’m", "i'd", "i’d", "i've", "i’ve", "q", "the", "a", "an", "in", "on", "at", "my", "we", "our",
-        "en", "el", "la", "los", "las", "un", "una", "mi", "mis", "y", "con", "para", "por", "que", "si",
+        "es", "en", "i", "i'm", "i’m", "i'd", "i’d", "i've", "i’ve", "q", "the", "a", "an", "in", "on", "at", "my", "we", "our",
+        "el", "la", "los", "las", "un", "una", "mi", "mis", "y", "con", "para", "por", "que", "si",
         "trabajo", "uso", "soy", "tengo", "hablo", "estudio", "quiero", "me", "nos", "también", "tras", "cuando",
         "today", "lately", "sometimes", "since", "then", "first", "for", "if", "when", "while"
     ]
