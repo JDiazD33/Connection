@@ -75,10 +75,9 @@ struct Gemini: Sendable {
     /// Only for local tests against a mock server.
     static let apiBase = ProcessInfo.processInfo.environment["INGLES_EN_VIVO_API_BASE"]
         ?? "https://generativelanguage.googleapis.com"
-    /// When the second model gets the question. Zero: both models get it at once and the first to decide
-    /// wins. Their load changes from minute to minute (on 20 Nov one took 7.6 s, the other 1.9 s), and on
-    /// the free tier each model has its own quota, so asking both costs nothing and avoids the slow one.
-    static let hedgeDelay = Duration.zero
+    /// A fast primary response needs only one request. Keep a short head start
+    /// so a slow or unavailable primary cannot stall the conversation.
+    static let hedgeDelay = Duration.milliseconds(800)
     /// About ten thousand tokens. A longer profile is cut here.
     static let profileLimit = 40_000
 

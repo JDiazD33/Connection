@@ -441,7 +441,7 @@ private struct SettingsView: View {
                     .fixedSize(horizontal: false, vertical: true)
 
                 Text("Pausas de quien pregunta").font(.headline)
-                LabeledContent("Esperar antes de responder") {
+                LabeledContent("Espera habitual") {
                     HStack {
                         Slider(value: $model.pauseTolerance, in: AssistantModel.pauseToleranceRange, step: 0.25)
                             .frame(width: 180)
@@ -451,7 +451,18 @@ private struct SettingsView: View {
                             .frame(width: 44, alignment: .trailing)
                     }
                 }
-                Text("Si quien pregunta se calla menos que esto para leer, pensar o titubear, la app sigue escuchando la misma pregunta y suma lo que diga después. La respuesta se prepara mientras tanto y aparece al terminar la espera. Súbelo si todavía se corta la pregunta; bájalo si prefieres la respuesta antes.")
+                Toggle("Adaptar la espera a lo que dice la persona", isOn: $model.adaptivePauses)
+                if model.adaptivePauses {
+                    Toggle("Responder en cuanto la pregunta esté clara", isOn: $model.fastAnswers)
+                    if model.fastAnswers {
+                        Text("Con una transcripción definitiva y un final claro, la espera baja a 0,75 s o menos.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                Text(model.adaptivePauses
+                     ? "Connection espera al menos 3,5 s si faltan detalles y 4 s si la frase queda a medias. Si la persona continúa, se unen los fragmentos."
+                     : "Connection usa la espera indicada para todas las preguntas. Auméntala si la persona suele hacer pausas largas.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)

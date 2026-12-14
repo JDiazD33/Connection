@@ -1,106 +1,118 @@
 import Foundation
 
-/// Joins what the other person says into whole questions. A question ends only once they stay quiet
-/// for `tolerance`: a shorter pause to read, think or hesitate keeps the question open, and the words
-/// that follow are added to it instead of starting a new one.
-///
-/// The capture reports the silence from the audio level (`quiet(since:)` and `speaking()`). If noise
-/// in the call keeps the level up, the question also ends when no new words arrive for a while.
+/// A transcription boundary settles words. It does not necessarily end the speaker's question.
 struct QuestionAssembler {
     typealias Instant = ContinuousClock.Instant
 
     struct Question: Equatable {
         var text: String
-        /// What was said before the question started: context for its answer.
         let preceding: String
-        /// Deepgram's number for whoever started the question.
         var speaker: Int?
-        /// When the last final piece arrived.
         var transcribed: Instant
-        /// When the other person went quiet at the end, if the capture heard it.
         var ended: Instant?
+        var revisesPrevious = false
     }
 
-    /// Silence that ends a question.
-    var tolerance: Duration
-    /// Without a measured silence: how long after the words are spoken they show up in the transcript.
+    let tolerance: Duration
+    let adaptive: Bool
+    let fast: Bool
+    static let fastDelay = Duration.milliseconds(750)
     static let transcriptLag = Duration.milliseconds(700)
-    /// After the silence, how long to wait for the final transcript of words still provisional.
     static let finalGrace = Duration.seconds(1)
 
-    /// The final pieces heard so far.
-    private(set) var question: Question?
-    /// Provisional words after the final pieces.
-    private(set) var interim = ""
-    private(set) var interimSpeaker: Int?
-    /// When the other person went quiet; nil while they are heard.
-    private(set) var quietSince: Instant?
-    /// When the transcript last changed.
-    private(set) var wordsAt: Instant?
+    private var settled: Question?
+    private var provisional: Question?
+    private var previous: (question: Question, closed: Instant)?
+    private var quietSince: Instant?
+    private var resumedAt: Instant?
+    private var wordsAt: Instant?
 
-    init(tolerance: Duration) {
+    init(tolerance: Duration, adaptive: Bool = true, fast: Bool = false) {
         self.tolerance = tolerance
+        self.adaptive = adaptive
+        self.fast = fast
     }
 
-    /// The question as heard so far, provisional words included.
-    var text: String {
-        [question?.text ?? "", interim].filter { !$0.isEmpty }.joined(separator: " ")
-    }
+    private var current: Question? { provisional ?? settled }
+    var text: String { current?.text ?? "" }
+    var revisingPrevious: Bool { settled?.revisesPrevious == true }
 
-    mutating func speaking() {
+    mutating func speaking(at now: Instant) {
         quietSince = nil
+        resumedAt = now
     }
 
-    /// `instant` is the last moment the other person was heard.
     mutating func quiet(since instant: Instant) {
         quietSince = instant
     }
 
-    mutating func heard(interim text: String, speaker: Int?, at now: Instant) {
-        if text != interim { wordsAt = now }
-        interim = text
-        interimSpeaker = speaker
-    }
-
-    /// Adds a final piece. `preceding` is kept only when the piece starts a new question.
-    mutating func heard(final text: String, speaker: Int?, preceding: String, at now: Instant) {
-        if var current = question {
-            current.text += " " + text
-            current.speaker = current.speaker ?? speaker
-            current.transcribed = now
-            question = current
-        } else {
-            question = Question(text: text, preceding: preceding, speaker: speaker, transcribed: now)
+    /// Provisional results replace each other. A final result replaces the provisional text
+    /// and is added to the settled prefix only once.
+    mutating func heard(_ fragment: String, final: Bool, speaker: Int?, preceding: String, at now: Instant) {
+        let input = fragment.trimmingCharacters(in: .whitespacesAndNewlines)
+        let incomingWords = EnglishSpeech.words(input)
+        guard !incomingWords.isEmpty else { return }
+        let speaker = speaker ?? provisional?.speaker
+        var next = Question(text: input, preceding: preceding, speaker: speaker, transcribed: now)
+        if var prefix = settled {
+            let sameVoice = speaker == nil || prefix.speaker == nil || speaker == prefix.speaker
+            prefix.text = sameVoice ? EnglishSpeech.joining(prefix.text, input) : prefix.text + " " + input
+            prefix.speaker = prefix.speaker ?? speaker
+            prefix.transcribed = now
+            next = prefix
+        } else if let previous, speaker == nil || previous.question.speaker == nil || speaker == previous.question.speaker {
+            let prior = previous.question
+            // A late final can echo a provisional result already used after the grace period.
+            let priorWords = EnglishSpeech.words(prior.text)
+            if now - previous.closed <= .seconds(2),
+               incomingWords == priorWords || (resumedAt == nil && priorWords.suffix(incomingWords.count).elementsEqual(incomingWords)) {
+                if final { provisional = nil }
+                return
+            }
+            if adaptive, (resumedAt ?? now) - previous.closed <= .seconds(2),
+               now - previous.closed <= .seconds(6), EnglishSpeech.extendsQuestion(input, after: prior.text) {
+                let joined = EnglishSpeech.joining(prior.text, input)
+                guard joined != prior.text else { return }
+                next = Question(text: joined, preceding: prior.preceding, speaker: prior.speaker ?? speaker,
+                                transcribed: now, revisesPrevious: true)
+            }
         }
-        interim = ""
-        interimSpeaker = nil
-        wordsAt = now
+        if next.text != current?.text { wordsAt = now }
+        if final {
+            settled = next
+            provisional = nil
+            previous = nil
+        } else {
+            provisional = next
+        }
     }
 
-    /// When the question may be over; nil while there is nothing to finish.
     var deadline: Instant? {
-        guard question != nil else { return nil }
-        var deadline: Instant
-        if let quietSince {
-            deadline = quietSince + tolerance
-        } else if let wordsAt {
-            deadline = wordsAt + tolerance + Self.transcriptLag
+        guard let current, let wordsAt else { return nil }
+        // In continuous noise, use transcript stability. Returning speech must also move
+        // that fallback forward, even before the first new words reach the transcriber.
+        let anchor = quietSince ?? (max(wordsAt, resumedAt ?? wordsAt) + Self.transcriptLag)
+        let wait: Duration
+        if !adaptive {
+            wait = tolerance
+        } else if fast, provisional == nil, EnglishSpeech.hasClearEnding(current.text) {
+            wait = min(tolerance, Self.fastDelay)
         } else {
-            return nil
+            wait = EnglishSpeech.ending(of: current.text).silence(minimum: tolerance)
         }
-        // Words still provisional may belong to the question: their final transcript gets a moment.
-        if !interim.isEmpty { deadline = deadline + Self.finalGrace }
-        return deadline
+        let grace = provisional == nil ? Duration.zero : Self.finalGrace
+        return max(anchor + wait, wordsAt) + grace
     }
 
-    /// Hands over the question once the silence has lasted long enough, and starts the next one.
-    /// Provisional words that never became final are dropped.
     mutating func finish(at now: Instant) -> Question? {
-        guard let deadline, now >= deadline, var finished = question else { return nil }
+        guard let deadline, now >= deadline, var finished = current else { return nil }
         finished.ended = quietSince
-        question = nil
-        interim = ""
-        interimSpeaker = nil
+        previous = (finished, now)
+        settled = nil
+        provisional = nil
+        quietSince = nil
+        resumedAt = nil
+        wordsAt = nil
         return finished
     }
 }

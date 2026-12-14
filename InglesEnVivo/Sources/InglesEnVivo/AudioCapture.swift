@@ -7,7 +7,7 @@ enum AudioPacket: Sendable {
     /// The other person is heard again after a short pause, or for the first time. Only used locally:
     /// a question stays open while they keep talking.
     case speechStarted
-    /// A short pause: the speaker may have finished. Only used locally, to start an answer early.
+    /// A short pause: the speaker may have finished. Only used locally, to start measuring silence.
     case pause(ContinuousClock.Instant)
     /// Silence follows. Carries the moment the last audible chunk arrived.
     case endOfSpeech(ContinuousClock.Instant)
@@ -84,7 +84,7 @@ private final class AudioOutput: NSObject, SCStreamOutput, SCStreamDelegate, @un
     /// as it receives audioStreamEnd, so this wait is most of the delay between the last word and the
     /// transcript. It does not end the question: AssistantModel waits for the user's pause tolerance.
     private static let endOfTurn = Duration.milliseconds(450)
-    /// After this much silence the app already starts an answer from the provisional transcript.
+    /// Report the pause early so resuming speech also resets the local question timer.
     private static let shortPause = Duration.milliseconds(200)
     // ScreenCaptureKit calls the audio output on queue. The silence callback also runs there.
     private var converter: AVAudioConverter?
