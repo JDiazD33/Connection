@@ -167,7 +167,15 @@ final class AssistantModel: ObservableObject {
     /// Learned when listening starts: the free tier cannot keep the profile in a cache.
     @Published private(set) var googleFreeTier: Bool?
     @Published var liveTranscript = ""
-    @Published var suggestion: Suggestion?
+    @Published private(set) var suggestion: Suggestion?
+    @Published private(set) var questionExpired = false
+    @Published var questionDisplay: QuestionDisplay {
+        didSet {
+            questionDisplay.save(to: .standard)
+            restartQuestionTimer()
+        }
+    }
+    private var questionTimer: Task<Void, Never>?
     @Published var demonstration = false
     @Published var isThinking = false
     @Published var timing: Timing?
@@ -286,6 +294,7 @@ final class AssistantModel: ObservableObject {
 
     init() {
         let defaults = UserDefaults.standard
+        questionDisplay = QuestionDisplay(defaults: defaults)
         profile = defaults.string(forKey: "assistant-profile") ?? ""
         sourceID = defaults.string(forKey: "audio-source") ?? "us.zoom.xos"
         microphoneUID = defaults.string(forKey: "microphone-uid") ?? ""
@@ -448,6 +457,37 @@ final class AssistantModel: ObservableObject {
     func windowClosed() {
         stop()
         previewingOverlay = false
+        questionTimer?.cancel()
+    }
+
+    /// Streaming adds to an existing answer. Only a new turn or its first actual words
+    /// should start a fresh countdown, including when regenerating the same question.
+    private func present(_ value: Suggestion?, newTurn: Bool = true) {
+        let firstWords = suggestion?.answer.isEmpty == true && value?.answer.isEmpty == false
+        suggestion = value
+        if newTurn || firstWords { restartQuestionTimer() }
+    }
+
+    private func restartQuestionTimer() {
+        questionTimer?.cancel()
+        questionTimer = nil
+        questionExpired = false
+        let sample = previewingOverlay && suggestion == nil && !isThinking
+        guard questionDisplay.usesTimer, sample || suggestion?.answer.isEmpty == false else { return }
+        let delay = Duration.seconds(questionDisplay.seconds)
+        questionTimer = Task { [weak self] in
+            do { try await Task.sleep(for: delay) } catch { return }
+            guard !Task.isCancelled else { return }
+            self?.questionExpired = true
+        }
+    }
+
+    /// The toolbar can display a local preview before a call, without starting the microphone.
+    func setOverlayFromToolbar(_ enabled: Bool) {
+        overlayEnabled = enabled
+        guard phase == .idle else { return }
+        previewingOverlay = enabled
+        if suggestion == nil { restartQuestionTimer() }
     }
 
     func showExample() {
@@ -455,14 +495,13 @@ final class AssistantModel: ObservableObject {
         resetConversation()
         error = nil
         previewingOverlay = true
-        liveTranscript = Self.sampleQuestion
         do {
             if let key = try storedKey() {
                 self.key = key
                 ask(Self.sampleQuestion, preceding: "", spoken: nil)
             } else {
                 demonstration = true
-                suggestion = Self.sampleSuggestion
+                present(Self.sampleSuggestion)
             }
         } catch {
             self.error = error.localizedDescription
@@ -475,8 +514,7 @@ final class AssistantModel: ObservableObject {
         resetConversation()
         previewingOverlay = true
         demonstration = true
-        liveTranscript = Self.sampleQuestion
-        suggestion = Self.sampleSuggestion
+        present(Self.sampleSuggestion)
     }
 
     func regenerate() {
@@ -732,18 +770,16 @@ final class AssistantModel: ObservableObject {
     private func show(_ reply: Reply, turnID id: Int) -> Bool {
         guard id >= shownTurnID, let turn = turns[id] else { return false }
         let origin = turn.spoken ?? turn.transcribed
-        if id > shownTurnID {
+        let newTurn = id > shownTurnID
+        if newTurn {
             shownTurnID = id
             for (other, task) in generations where other < id { task.cancel() }
             demonstration = false
-            suggestion = Suggestion(question: turn.text, translation: reply.translation, answer: reply.answer)
             timing = Timing(fromSpeech: turn.spoken != nil,
                             transcript: turn.spoken.map { max($0.duration(to: turn.transcribed), .zero) },
                             waited: turn.waited)
-        } else {
-            suggestion?.translation = reply.translation
-            suggestion?.answer = reply.answer
         }
+        present(Suggestion(question: turn.text, translation: reply.translation, answer: reply.answer), newTurn: newTurn)
         let now = ContinuousClock.now
         if timing?.firstWords == nil, !reply.answer.isEmpty { timing?.firstWords = origin.duration(to: now) }
         if reply.isComplete {
@@ -861,7 +897,7 @@ final class AssistantModel: ObservableObject {
         recentSpeech = ""
         givenAnswers = []
         liveTranscript = ""
-        suggestion = nil
+        present(nil)
         demonstration = false
         timing = nil
     }

@@ -92,11 +92,18 @@ private struct AssistantView: View {
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                         }
-                        result("Pregunta en inglés", suggestion.question)
-                        if !suggestion.translation.isEmpty {
-                            result("Traducción al español", suggestion.translation)
+                        VStack(spacing: 0) {
+                            QuestionBlock(visible: model.questionDisplay.window.isVisible(expired: model.questionExpired)) {
+                                VStack(alignment: .leading, spacing: 18) {
+                                    result("Pregunta en inglés", suggestion.question)
+                                    if !suggestion.translation.isEmpty {
+                                        result("Traducción al español", suggestion.translation)
+                                    }
+                                }
+                                .padding(.bottom, 18)
+                            }
+                            result("Tu respuesta en inglés", suggestion.answer.isEmpty ? "…" : suggestion.answer, prominent: true)
                         }
-                        result("Tu respuesta en inglés", suggestion.answer.isEmpty ? "…" : suggestion.answer, prominent: true)
                         if let timing = model.timing, let summary = timing.summary {
                             Text(summary)
                                 .font(.caption)
@@ -104,12 +111,18 @@ private struct AssistantView: View {
                         }
                     } else if model.phase == .idle && !model.isThinking {
                         VStack(alignment: .leading, spacing: 6) {
-                            Text("Tu próxima pregunta aparecerá aquí").font(.headline)
+                            Text("Tu respuesta aparecerá aquí").font(.headline)
                             Text(model.hasKey ? "Selecciona Zoom y activa la escucha." : "Añade tu clave de Gemini y escribe tu perfil en Configuración.")
                                 .foregroundStyle(.secondary)
+                            Divider().padding(.vertical, 8)
+                            Label(model.overlayEnabled ? "La respuesta también se mostrará bajo la cámara." : "La respuesta se mostrará solo en esta ventana.",
+                                  systemImage: "camera.viewfinder")
+                            Label(pinned ? "Esta ventana se mantiene encima de las demás." : "Esta ventana se puede cubrir con otras.",
+                                  systemImage: pinned ? "pin.fill" : "pin")
                         }
+                        .font(.callout)
                     } else {
-                        Text("Esperando una pregunta en inglés…")
+                        Text(model.isThinking ? "Preparando tu respuesta…" : "Esperando una pregunta en inglés…")
                             .foregroundStyle(.secondary)
                     }
                 }
@@ -119,7 +132,7 @@ private struct AssistantView: View {
 
             Divider()
             VStack(alignment: .leading, spacing: 8) {
-                if !model.liveTranscript.isEmpty && !model.demonstration {
+                if model.questionDisplay.window != .hidden, !model.liveTranscript.isEmpty {
                     Text("Audio: \(model.liveTranscript)")
                         .font(.callout)
                         .foregroundStyle(.secondary)
@@ -143,23 +156,25 @@ private struct AssistantView: View {
         .background(CapturePrivacy(excluded: model.hideFromCapture))
         .toolbar {
             ToolbarItemGroup {
-                Toggle(isOn: $model.overlayEnabled) {
-                    Label("Bajo la cámara", systemImage: "camera.viewfinder")
+                Toggle(isOn: Binding(get: { model.overlayEnabled }, set: model.setOverlayFromToolbar)) {
+                    Label("Franja", systemImage: "camera.viewfinder")
                 }
                 .toggleStyle(.button)
-                .help("Mostrar la traducción y la respuesta justo debajo de la cámara")
+                .labelStyle(.titleAndIcon)
+                .help(model.overlayEnabled ? "Ocultar la franja bajo la cámara" : "Mostrar la respuesta bajo la cámara. No se enciende la cámara.")
                 Toggle(isOn: $pinned) {
-                    Label("Siempre encima", systemImage: pinned ? "pin.fill" : "pin")
+                    Label(pinned ? "Fijada" : "Fijar", systemImage: pinned ? "pin.fill" : "pin")
                 }
                 .toggleStyle(.button)
-                .help("Mantener la ventana encima de la reunión")
+                .labelStyle(.titleAndIcon)
+                .help(pinned ? "Dejar de mantener esta ventana encima de las demás" : "Mantener esta ventana encima de la reunión")
                 Button {
                     model.showingSettings = true
                 } label: {
                     Label("Configuración", systemImage: "gearshape")
                 }
                 .disabled(model.phase != .idle || model.isThinking)
-                .help("Editar perfil, clave de Gemini y texto bajo la cámara")
+                .help("Configurar audio, preguntas, franja, perfil y claves")
             }
         }
         .sheet(isPresented: $model.showingSettings) { SettingsView(model: model) }
@@ -250,6 +265,7 @@ private struct SettingsView: View {
                 apisTab.tabItem { Text("APIs") }
                 profileTab.tabItem { Text("Perfil") }
                 audioTab.tabItem { Text("Audio") }
+                questionTab.tabItem { Text("Pregunta") }
                 overlayTab.tabItem { Text("Bajo la cámara") }
             }
             HStack {
@@ -480,9 +496,48 @@ private struct SettingsView: View {
         model.pauseTolerance.formatted(.number.precision(.fractionLength(1...2))) + " s"
     }
 
+    private var questionTab: some View {
+        Form {
+            Section {
+                questionMode("Ventana principal", selection: $model.questionDisplay.window)
+                questionMode("Bajo la cámara", selection: $model.questionDisplay.overlay)
+            } header: {
+                Text("Pregunta y traducción")
+            } footer: {
+                Text("Elige dónde ver la pregunta en inglés y su traducción. La respuesta permanece visible en ambos casos.")
+            }
+            Section {
+                LabeledContent("Ocultar después de") {
+                    HStack {
+                        Text("\(model.questionDisplay.seconds) s")
+                            .monospacedDigit()
+                        Stepper("Segundos", value: $model.questionDisplay.seconds, in: QuestionDisplay.range, step: 5)
+                            .labelsHidden()
+                    }
+                }
+                .disabled(!model.questionDisplay.usesTimer)
+            } header: {
+                Text("Duración")
+            } footer: {
+                Text("En «Por tiempo», la cuenta empieza con las primeras palabras de cada respuesta. Puedes elegir de 5 a 60 segundos.")
+            }
+        }
+        .formStyle(.grouped)
+    }
+
+    private func questionMode(_ title: String, selection: Binding<QuestionDisplay.Mode>) -> some View {
+        Picker(title, selection: selection) {
+            Text("Siempre").tag(QuestionDisplay.Mode.always)
+            Text("Por tiempo").tag(QuestionDisplay.Mode.timed)
+            Text("Oculta").tag(QuestionDisplay.Mode.hidden)
+        }
+        .pickerStyle(.segmented)
+        .frame(maxWidth: .infinity)
+    }
+
     private var overlayTab: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Toggle("Mostrar la traducción y la respuesta debajo de la cámara", isOn: $model.overlayEnabled)
+            Toggle("Mostrar la franja bajo la cámara", isOn: $model.overlayEnabled)
             Toggle("Seguir mi voz: mostrar una frase a la vez y avanzar mientras leo", isOn: $model.voiceFollow)
             Text("Usa el micrófono con el reconocimiento de voz de Apple, dentro de este Mac. Tu voz no se envía a Google. También se activa con el botón del micrófono en la franja, y un clic en la frase pasa a la siguiente.")
                 .font(.caption)

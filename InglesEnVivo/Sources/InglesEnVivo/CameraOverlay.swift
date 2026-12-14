@@ -54,11 +54,11 @@ final class CameraOverlay {
         var frame: NSRect
         if let top = model.overlayFloatingTop, NSScreen.screens.contains(where: { $0.frame.insetBy(dx: -4, dy: -4).contains(top) }) {
             frame = NSRect(x: (top.x - width / 2).rounded(), y: top.y - height, width: width, height: height)
-            layout.docked = false
+            if layout.docked { layout.docked = false }
         } else {
             let x = screen.frame.midX - width / 2 + CGFloat(model.overlayDockOffset)
             frame = NSRect(x: x.rounded(), y: screen.frame.maxY - height, width: width, height: height)
-            layout.docked = true
+            if !layout.docked { layout.docked = true }
         }
         // On a MacBook with a notch the text starts below it; elsewhere it starts at the very top,
         // as close to the camera as the screen allows.
@@ -182,7 +182,11 @@ private struct CameraOverlayView: View {
     private var size: CGFloat { CGFloat(model.overlayFontSize) }
     private var textHeight: CGFloat { CGFloat(model.overlayTextHeight) }
     private var shown: Suggestion? {
-        model.suggestion ?? (model.showingSettings ? AssistantModel.sampleSuggestion : nil)
+        model.suggestion ?? ((model.showingSettings || model.previewingOverlay) && !model.isThinking
+            ? AssistantModel.sampleSuggestion : nil)
+    }
+    private var questionVisible: Bool {
+        model.questionDisplay.overlay.isVisible(expired: model.questionExpired)
     }
     private var following: Bool {
         model.voiceFollow && !follower.words.isEmpty && follower.words.joined(separator: " ") == model.suggestion?.answer
@@ -200,16 +204,21 @@ private struct CameraOverlayView: View {
         VStack(spacing: 6) {
             header
             if let shown {
-                if !shown.translation.isEmpty {
-                    Text(shown.translation)
-                        .font(.system(size: (size * 0.7).rounded()))
-                        .foregroundStyle(.white.opacity(0.62))
-                        .lineLimit(following ? 2 : 3)
-                }
-                if following {
-                    phrases
-                } else if !shown.answer.isEmpty {
-                    fullAnswer(shown.answer)
+                VStack(spacing: 0) {
+                    if !shown.translation.isEmpty {
+                        QuestionBlock(visible: questionVisible) {
+                            Text(shown.translation)
+                                .font(.system(size: (size * 0.7).rounded()))
+                                .foregroundStyle(.white.opacity(0.62))
+                                .lineLimit(following ? 2 : 3)
+                                .padding(.bottom, 6)
+                        }
+                    }
+                    if following {
+                        phrases
+                    } else if !shown.answer.isEmpty {
+                        fullAnswer(shown.answer)
+                    }
                 }
             }
             if model.voiceFollow, let problem = follower.problem {
@@ -386,10 +395,11 @@ private struct CameraOverlayView: View {
     private var headline: String {
         if model.phase == .connecting { return "Conectando…" }
         if model.reconnecting { return "Reconectando… el audio queda en espera" }
-        if !model.liveTranscript.isEmpty { return model.liveTranscript }
+        if model.questionDisplay.overlay != .hidden, !model.liveTranscript.isEmpty { return model.liveTranscript }
+        if questionVisible, let shown { return shown.question }
         if model.isThinking { return "Preparando respuesta…" }
         if model.phase == .listening { return "Escuchando" }
-        return model.showingSettings ? "Vista previa" : "Ejemplo"
+        return model.showingSettings || model.demonstration || model.suggestion == nil ? "Vista previa" : "Connection"
     }
 
     private var dot: Color {
