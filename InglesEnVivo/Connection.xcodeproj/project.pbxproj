@@ -1,0 +1,311 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXContainerItemProxy section */
+		BA72A7E60000000000000010 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = BA72A7E60000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = BA72A7E60000000000000002;
+			remoteInfo = Connection;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		BA72A7E60000000000000004 /* Connection.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Connection.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		BA72A7E60000000000000005 /* ConnectionTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ConnectionTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		BA72A7E60000000000000006 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; name = Info.plist; path = Resources/Info.plist; sourceTree = "<group>"; };
+		BA72A7E60000000000000007 /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		BA72A7E60000000000000008 /* InglesEnVivo */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Sources/InglesEnVivo;
+			sourceTree = "<group>";
+		};
+		BA72A7E60000000000000009 /* ConnectionTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Tests/ConnectionTests;
+			sourceTree = "<group>";
+		};
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		BA72A7E60000000000000020 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		BA72A7E60000000000000021 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		BA72A7E6000000000000000A = {
+			isa = PBXGroup;
+			children = (
+				BA72A7E60000000000000008 /* InglesEnVivo */,
+				BA72A7E60000000000000009 /* ConnectionTests */,
+				BA72A7E60000000000000006 /* Info.plist */,
+				BA72A7E60000000000000007 /* README.md */,
+				BA72A7E6000000000000000B /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		BA72A7E6000000000000000B /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				BA72A7E60000000000000004 /* Connection.app */,
+				BA72A7E60000000000000005 /* ConnectionTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		BA72A7E60000000000000002 /* Connection */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = BA72A7E60000000000000031 /* Build configuration list for PBXNativeTarget "Connection" */;
+			buildPhases = (
+				BA72A7E60000000000000022 /* Sources */,
+				BA72A7E60000000000000020 /* Frameworks */,
+				BA72A7E60000000000000024 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				BA72A7E60000000000000008 /* InglesEnVivo */,
+			);
+			name = Connection;
+			productName = Connection;
+			productReference = BA72A7E60000000000000004 /* Connection.app */;
+			productType = "com.apple.product-type.application";
+		};
+		BA72A7E60000000000000003 /* ConnectionTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = BA72A7E60000000000000032 /* Build configuration list for PBXNativeTarget "ConnectionTests" */;
+			buildPhases = (
+				BA72A7E60000000000000023 /* Sources */,
+				BA72A7E60000000000000021 /* Frameworks */,
+				BA72A7E60000000000000025 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				BA72A7E60000000000000011 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				BA72A7E60000000000000009 /* ConnectionTests */,
+			);
+			name = ConnectionTests;
+			productName = ConnectionTests;
+			productReference = BA72A7E60000000000000005 /* ConnectionTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		BA72A7E60000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 2730;
+				LastUpgradeCheck = 2730;
+				TargetAttributes = {
+					BA72A7E60000000000000002 = {
+						CreatedOnToolsVersion = 27.3;
+					};
+					BA72A7E60000000000000003 = {
+						CreatedOnToolsVersion = 27.3;
+						TestTargetID = BA72A7E60000000000000002;
+					};
+				};
+			};
+			buildConfigurationList = BA72A7E60000000000000030 /* Build configuration list for PBXProject "Connection" */;
+			developmentRegion = es;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				es,
+				Base,
+			);
+			mainGroup = BA72A7E6000000000000000A;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = BA72A7E6000000000000000B /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				BA72A7E60000000000000002 /* Connection */,
+				BA72A7E60000000000000003 /* ConnectionTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		BA72A7E60000000000000024 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		BA72A7E60000000000000025 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		BA72A7E60000000000000022 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		BA72A7E60000000000000023 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		BA72A7E60000000000000011 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = BA72A7E60000000000000002 /* Connection */;
+			targetProxy = BA72A7E60000000000000010 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		BA72A7E60000000000000040 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_STYLE = Automatic;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = 2DB6N5Q47S;
+				ENABLE_TESTABILITY = YES;
+				MACOSX_DEPLOYMENT_TARGET = 15.0;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		BA72A7E60000000000000041 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_STYLE = Automatic;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = 2DB6N5Q47S;
+				ENABLE_NS_ASSERTIONS = NO;
+				MACOSX_DEPLOYMENT_TARGET = 15.0;
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
+		BA72A7E60000000000000042 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				INFOPLIST_FILE = Resources/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = com.connection.inglesenvivo;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Debug;
+		};
+		BA72A7E60000000000000043 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				INFOPLIST_FILE = Resources/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = com.connection.inglesenvivo;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Release;
+		};
+		BA72A7E60000000000000044 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.connection.inglesenvivo.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Connection.app/Contents/MacOS/Connection";
+			};
+			name = Debug;
+		};
+		BA72A7E60000000000000045 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.connection.inglesenvivo.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Connection.app/Contents/MacOS/Connection";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		BA72A7E60000000000000030 /* Build configuration list for PBXProject "Connection" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				BA72A7E60000000000000040 /* Debug */,
+				BA72A7E60000000000000041 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		BA72A7E60000000000000031 /* Build configuration list for PBXNativeTarget "Connection" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				BA72A7E60000000000000042 /* Debug */,
+				BA72A7E60000000000000043 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		BA72A7E60000000000000032 /* Build configuration list for PBXNativeTarget "ConnectionTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				BA72A7E60000000000000044 /* Debug */,
+				BA72A7E60000000000000045 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = BA72A7E60000000000000001 /* Project object */;
+}

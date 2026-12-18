@@ -79,7 +79,17 @@ El audio de la fuente seleccionada se envía al transcriptor activo, Deepgram o 
 
 ## Compilar y abrir
 
-Requiere macOS 15 o posterior y las herramientas de Xcode. Desde la carpeta `InglesEnVivo` en la Terminal:
+Requiere macOS 15 o posterior y Xcode 16 o posterior.
+
+### Desde Xcode
+
+Abre `Connection.xcodeproj` en la carpeta `InglesEnVivo`. Si en los proyectos recientes aparecen dos entradas llamadas **Connection**, elige la del icono azul de proyecto. La caja corresponde a `Package.swift`.
+
+Selecciona el esquema **Connection** y el destino **My Mac**. Pulsa **⌘R** para ejecutar la app o **⌘U** para correr las pruebas.
+
+### Desde la Terminal
+
+Para generar y abrir `dist/Connection.app`, ejecuta estos comandos desde la carpeta `InglesEnVivo`.
 
 ```bash
 ./build-app.sh
@@ -94,8 +104,6 @@ open dist/Connection.app
 ```bash
 open dist/Connection.app --args --preview-overlay
 ```
-
-Puedes abrir `Package.swift` en Xcode para editar las fuentes. Usa el script para volver a generar el paquete de macOS con su firma.
 
 ## Pausas y velocidad
 
@@ -152,7 +160,13 @@ Muestra, en cada ronda, el tiempo de la petición anterior (JSON completo) y el 
 
 ## Pruebas
 
-Desde el directorio del paquete, ejecuta `swift test`. Las pruebas usan transcripciones simuladas y preferencias temporales. No consumen crédito de las APIs.
+Desde el directorio del paquete, ejecuta este comando para guardar los archivos de compilación fuera del proyecto.
+
+```bash
+swift test --scratch-path "$HOME/Library/Caches/Connection/SwiftPM"
+```
+
+Las pruebas usan transcripciones simuladas y preferencias temporales. No consumen crédito de las APIs.
 
 Para validar con audio real, haz una llamada de prueba. Pide a la otra persona que lea el ejemplo de la película con dos pausas de 3 s. Comprueba que se conserven país y año, que la respuesta permanezca al ocultarse la pregunta y que «Detener escucha» termine la captura.
 
